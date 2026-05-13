@@ -1,0 +1,1 @@
+class StorageConstants { static const String tokenKey = 'auth_token'; }

@@ -1,0 +1,1 @@
+class StagingEnv { static const String env = 'staging'; }

@@ -1,0 +1,1 @@
+class DevEnv { static const String env = 'dev'; }
