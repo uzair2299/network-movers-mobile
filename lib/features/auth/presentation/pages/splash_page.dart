@@ -1,7 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:network_mover/app/app_theme.dart';
-import 'package:network_mover/core/widgets/app_button.dart';
-import 'package:network_mover/features/auth/presentation/widgets/auth_header.dart';
 
 class SplashPage extends StatelessWidget {
   const SplashPage({super.key});
@@ -9,54 +6,83 @@ class SplashPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
+      body: Stack(
         children: [
-          const AuthHeader(
-            title: 'Network Movers',
-            imagePath: 'assets/images/icons_3d.png',
+          // Abstract Background
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/auth_bg.png',
+              fit: BoxFit.cover,
+            ),
           ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 30),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+          
+          // Content
+          Padding(
+            padding: const EdgeInsets.all(40.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 100),
+                const Text(
+                  'Welcome Back!',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 42,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -1.5,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Enter personal details to your employee account',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.8),
+                    fontSize: 18,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Bottom Navigation Buttons
+          Positioned(
+            bottom: 40,
+            left: 24,
+            right: 24,
+            child: Container(
+              height: 70,
+              decoration: BoxDecoration(
+                color: Colors.black.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(35),
+              ),
+              child: Row(
                 children: [
-                  const Text(
-                    'The Smartest Way to Move',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w900,
-                      color: AppTheme.textPrimary,
-                      letterSpacing: -0.5,
+                  Expanded(
+                    child: TextButton(
+                      onPressed: () => Navigator.pushNamed(context, '/login'),
+                      child: const Text(
+                        'Sign in',
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Book a move in seconds. Fast, secure, and fully insured services for your home or office.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: AppTheme.textSecondary,
-                      height: 1.5,
-                    ),
-                  ),
-                  const Spacer(),
-                  AppButton(
-                    text: 'Get Started',
-                    onPressed: () => Navigator.pushReplacementNamed(context, '/login'),
-                    icon: Icons.rocket_launch_rounded,
-                  ),
-                  const SizedBox(height: 20),
-                  TextButton(
-                    onPressed: () {},
-                    child: const Text(
-                      'Browse Services First',
-                      style: TextStyle(
-                        color: AppTheme.primaryColor,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14,
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => Navigator.pushNamed(context, '/register'),
+                      child: Container(
+                        margin: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            'Sign up',
+                            style: TextStyle(color: Colors.blueAccent, fontWeight: FontWeight.bold),
+                          ),
+                        ),
                       ),
                     ),
                   ),

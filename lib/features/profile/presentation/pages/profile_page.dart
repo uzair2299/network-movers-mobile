@@ -44,7 +44,7 @@ class ProfilePage extends StatelessWidget {
               _buildMenuItem(context, Icons.business_outlined, 'Corporate Profile', 'Business relocations', null),
             ]),
             const SizedBox(height: 40),
-            _buildLogoutButton(),
+            _buildLogoutButton(context),
             const SizedBox(height: 40),
           ],
         ),
@@ -162,11 +162,14 @@ class ProfilePage extends StatelessWidget {
     );
   }
 
-  Widget _buildLogoutButton() {
+  Widget _buildLogoutButton(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: TextButton(
-        onPressed: () {},
+        onPressed: () {
+          // Logout Flow: Clear stack and go to Splash
+          Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
+        },
         style: TextButton.styleFrom(
           foregroundColor: Colors.red,
           padding: const EdgeInsets.symmetric(vertical: 16),

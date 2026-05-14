@@ -4,6 +4,13 @@ import 'package:network_mover/app/app_theme.dart';
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
 
+  String _getGreeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good Morning,';
+    if (hour < 17) return 'Good Afternoon,';
+    return 'Good Evening,';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -12,6 +19,8 @@ class DashboardPage extends StatelessWidget {
         child: Column(
           children: [
             _buildHeader(context),
+            _buildMovingTipCard(),
+            _buildServiceSectionHeader(),
             _buildServiceGrid(context),
             _buildPromoSection(),
             const SizedBox(height: 100),
@@ -26,7 +35,6 @@ class DashboardPage extends StatelessWidget {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        // Purple Header Background
         Container(
           height: 220,
           width: double.infinity,
@@ -42,22 +50,25 @@ class DashboardPage extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const CircleAvatar(
-                radius: 30,
-                backgroundImage: NetworkImage('https://i.pravatar.cc/150?u=vannesa'),
+              GestureDetector(
+                onTap: () => Navigator.pushNamed(context, '/profile'),
+                child: const CircleAvatar(
+                  radius: 30,
+                  backgroundImage: NetworkImage('https://i.pravatar.cc/150?u=vannesa'),
+                ),
               ),
               const SizedBox(width: 16),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Vannesa Angelina',
-                      style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                      _getGreeting(),
+                      style: const TextStyle(color: Colors.white70, fontSize: 14),
                     ),
-                    Text(
-                      'vannesaaras@gmail.com',
-                      style: TextStyle(color: Colors.white70, fontSize: 12),
+                    const Text(
+                      'Vannesa Angelina 👋',
+                      style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
@@ -70,7 +81,6 @@ class DashboardPage extends StatelessWidget {
           ),
         ),
 
-        // Overlapping Wallet Card
         Positioned(
           top: 140,
           left: 20,
@@ -113,6 +123,48 @@ class DashboardPage extends StatelessWidget {
     );
   }
 
+  Widget _buildMovingTipCard() {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(20, 160, 20, 0),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFDF4FF),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFFAE8FF)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.lightbulb_outline_rounded, color: Colors.purple, size: 28),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Pro Tip for your next move', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.purple)),
+                Text('Pack a "First Day" box with essentials like chargers, toiletries, and snacks.', 
+                  style: TextStyle(fontSize: 12, color: Colors.purple.withOpacity(0.8))),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildServiceSectionHeader() {
+    return const Padding(
+      padding: EdgeInsets.fromLTRB(20, 24, 20, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Explore Our Services', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          SizedBox(height: 4),
+          Text('Select a service below to start your seamless moving journey.', style: TextStyle(fontSize: 12, color: Colors.black54)),
+        ],
+      ),
+    );
+  }
+
   Widget _buildWalletAction(IconData icon, String label) {
     return Column(
       children: [
@@ -143,7 +195,7 @@ class DashboardPage extends StatelessWidget {
     ];
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 160, 20, 0),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
       child: GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -260,7 +312,10 @@ class DashboardPage extends StatelessWidget {
           _buildNavItem(Icons.home_rounded, 'Home', true),
           _buildNavItem(Icons.calendar_month_rounded, 'Schedule', false),
           _buildNavItem(Icons.chat_bubble_outline_rounded, 'Chat', false),
-          _buildNavItem(Icons.person_outline_rounded, 'Account', false),
+          GestureDetector(
+            onTap: () => Navigator.pushNamed(context, '/profile'),
+            child: _buildNavItem(Icons.person_outline_rounded, 'Account', false),
+          ),
         ],
       ),
     );
