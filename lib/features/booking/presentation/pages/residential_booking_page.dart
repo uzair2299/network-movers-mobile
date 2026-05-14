@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:network_mover/app/app_theme.dart';
 import 'package:network_mover/core/widgets/app_button.dart';
+import 'package:network_mover/core/widgets/glass_container.dart';
+import '../../domain/entities/inventory_item.dart';
 
 class ResidentialBookingPage extends StatefulWidget {
   const ResidentialBookingPage({super.key});
@@ -12,32 +14,52 @@ class ResidentialBookingPage extends StatefulWidget {
 class _ResidentialBookingPageState extends State<ResidentialBookingPage> {
   final PageController _pageController = PageController();
   int _currentStep = 0;
-  final int _totalSteps = 5; // Consolidated steps
+  final int _totalSteps = 4;
 
-  // State data
-  String selectedPropertyType = 'Apartment';
-  String selectedPropertySize = '2 Bedroom';
+  // Inventory State
+  List<InventoryItem> items = List.from(masterInventory);
+  String selectedCategory = 'Bedroom';
+
+  // Logistics State
+  String pickupLocation = 'Marina Heights, Tower A';
+  String dropoffLocation = 'Downtown Residences, G2';
+  int pickupFloor = 0;
+  int dropoffFloor = 0;
+  bool hasElevator = true;
   DateTime selectedDate = DateTime.now().add(const Duration(days: 7));
-  String selectedTimeSlot = 'Morning';
-  List<String> selectedAddons = [];
-  String selectedTruck = 'Medium Truck';
-  String selectedPackage = 'Standard';
+
+  // Services State
+  bool includePacking = true;
+  bool includeAssembly = true;
+  bool includeStorage = false;
+
+  // --- CALCULATION ENGINE ---
+
+  double get totalItemCost => items.fold(0, (sum, item) => sum + (item.basePrice * item.quantity));
+  double get totalPackingCost => includePacking ? items.fold(0, (sum, item) => sum + (item.packingPrice * item.quantity)) : 0;
+  double get totalLaborFactor => items.fold(0, (sum, item) => sum + (item.laborFactor * item.quantity));
+  double get totalVolume => items.fold(0, (sum, item) => sum + (item.volumeCft * item.quantity));
+  
+  double get laborCharges => (totalLaborFactor * 150) + (pickupFloor * 100) + (dropoffFloor * 100);
+  double get distanceCharges => 500; // Base distance charge
+  double get floorCharges => (!hasElevator) ? (pickupFloor + dropoffFloor) * 200 : 0;
+  
+  double get finalQuote => totalItemCost + totalPackingCost + laborCharges + distanceCharges + floorCharges;
+
+  String get recommendedTruck => totalVolume < 200 ? 'Pickup Truck' : (totalVolume < 600 ? 'Medium Box Truck' : 'Large 5-Ton Truck');
+  int get recommendedCrew => (totalLaborFactor / 2).ceil().clamp(2, 6);
+
+  // --- ACTIONS ---
 
   void _nextStep() {
     if (_currentStep < _totalSteps - 1) {
-      _pageController.nextPage(
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeOutQuart,
-      );
+      _pageController.nextPage(duration: const Duration(milliseconds: 600), curve: Curves.easeOutQuart);
     }
   }
 
   void _prevStep() {
     if (_currentStep > 0) {
-      _pageController.previousPage(
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeOutQuart,
-      );
+      _pageController.previousPage(duration: const Duration(milliseconds: 600), curve: Curves.easeOutQuart);
     } else {
       Navigator.pop(context);
     }
@@ -47,44 +69,54 @@ class _ResidentialBookingPageState extends State<ResidentialBookingPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: const Text('Book Your Move'),
-        leading: IconButton(icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18), onPressed: _prevStep),
-        actions: [
-          IconButton(icon: const Icon(Icons.more_horiz_rounded), onPressed: () {}),
-        ],
-      ),
+      appBar: _buildAppBar(),
       body: Column(
         children: [
-          _buildProgressIndicator(),
+          _buildProgressBar(),
           Expanded(
             child: PageView(
               controller: _pageController,
               physics: const NeverScrollableScrollPhysics(),
-              onPageChanged: (index) => setState(() => _currentStep = index),
+              onPageChanged: (i) => setState(() => _currentStep = i),
               children: [
-                _buildPropertyStep(),
-                _buildScheduleStep(),
-                _buildAddonsStep(),
-                _buildTruckPackageStep(),
-                _buildReviewPaymentStep(),
+                _buildInventoryStep(),
+                _buildLogisticsStep(),
+                _buildServicesStep(),
+                _buildQuoteSummaryStep(),
               ],
             ),
           ),
-          _buildActionBottomBar(),
+          _buildBottomAction(),
         ],
       ),
     );
   }
 
-  Widget _buildProgressIndicator() {
+  PreferredSizeWidget _buildAppBar() {
+    return AppBar(
+      title: const Text('Move Quote Engine'),
+      leading: IconButton(icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18), onPressed: _prevStep),
+      actions: [
+        if (totalVolume > 0)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 20),
+              child: Text('${totalVolume.toInt()} CFT', style: const TextStyle(color: AppTheme.primaryColor, fontWeight: FontWeight.w900)),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildProgressBar() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
       child: Row(
         children: List.generate(_totalSteps, (index) {
           final isActive = index <= _currentStep;
           return Expanded(
-            child: Container(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 300),
               height: 6,
               margin: const EdgeInsets.symmetric(horizontal: 4),
               decoration: BoxDecoration(
@@ -99,7 +131,7 @@ class _ResidentialBookingPageState extends State<ResidentialBookingPage> {
     );
   }
 
-  Widget _buildActionBottomBar() {
+  Widget _buildBottomAction() {
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 40),
       decoration: BoxDecoration(
@@ -108,20 +140,20 @@ class _ResidentialBookingPageState extends State<ResidentialBookingPage> {
       ),
       child: Row(
         children: [
-          if (_currentStep == 4) ...[
-            const Column(
+          if (_currentStep == 3) ...[
+            Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Total Estimate', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
-                Text('\$425.00', style: TextStyle(color: AppTheme.textPrimary, fontSize: 22, fontWeight: FontWeight.w900)),
+                const Text('ESTIMATED QUOTE', style: TextStyle(color: AppTheme.textSecondary, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1)),
+                Text('\$${finalQuote.toInt()}', style: const TextStyle(color: AppTheme.textPrimary, fontSize: 24, fontWeight: FontWeight.w900)),
               ],
             ),
             const SizedBox(width: 24),
           ],
           Expanded(
             child: AppButton(
-              text: _currentStep == 4 ? 'Confirm & Pay' : 'Next Step',
+              text: _currentStep == 3 ? 'Confirm Booking' : 'Continue to Next Step',
               onPressed: _nextStep,
             ),
           ),
@@ -130,311 +162,59 @@ class _ResidentialBookingPageState extends State<ResidentialBookingPage> {
     );
   }
 
-  // --- CONSOLIDATED STEPS ---
+  // --- STEP 1: INVENTORY SELECTION ---
 
-  Widget _buildPropertyStep() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildSectionTitle('Property Type'),
-          const SizedBox(height: 16),
-          _buildSelectionGrid(
-            ['Apartment', 'Villa', 'House', 'Studio', 'Townhouse', 'Penthouse'],
-            selectedPropertyType,
-            (val) => setState(() => selectedPropertyType = val),
+  Widget _buildInventoryStep() {
+    final categories = ['Bedroom', 'Living Room', 'Electronics', 'Boxes'];
+    final filteredItems = items.where((item) => item.category == selectedCategory).toList();
+
+    return Column(
+      children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(24, 20, 24, 10),
+          child: Text('Select Household Items', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppTheme.textPrimary)),
+        ),
+        _buildCategoryTabs(categories),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.all(24),
+            itemCount: filteredItems.length,
+            itemBuilder: (context, index) {
+              final item = filteredItems[index];
+              return _buildItemCard(item);
+            },
           ),
-          const SizedBox(height: 32),
-          _buildSectionTitle('Property Size'),
-          const SizedBox(height: 16),
-          _buildCounterSelection(
-            ['Studio', '1 BR', '2 BR', '3 BR', '4+ BR'],
-            selectedPropertySize,
-            (val) => setState(() => selectedPropertySize = val),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  Widget _buildScheduleStep() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildSectionTitle('Move Date'),
-          const SizedBox(height: 16),
-          Container(
-            decoration: BoxDecoration(
-              color: AppTheme.scaffoldBackgroundColor,
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: CalendarDatePicker(
-              initialDate: selectedDate,
-              firstDate: DateTime.now(),
-              lastDate: DateTime.now().add(const Duration(days: 365)),
-              onDateChanged: (date) => setState(() => selectedDate = date),
-            ),
-          ),
-          const SizedBox(height: 32),
-          _buildSectionTitle('Time Window'),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              _buildModernChip('Morning', Icons.wb_sunny_rounded, selectedTimeSlot == 'Morning'),
-              _buildModernChip('Afternoon', Icons.wb_cloudy_rounded, selectedTimeSlot == 'Afternoon'),
-              _buildModernChip('Evening', Icons.dark_mode_rounded, selectedTimeSlot == 'Evening'),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAddonsStep() {
-    final addons = [
-      {'name': 'Full Packing', 'price': '\$100', 'icon': Icons.inventory_2_rounded, 'desc': 'Complete bubble wrap + boxing'},
-      {'name': 'Dismantling', 'price': '\$50', 'icon': Icons.build_circle_rounded, 'desc': 'Beds, wardrobes & dining tables'},
-      {'name': 'Handyman', 'price': '\$80', 'icon': Icons.handyman_rounded, 'desc': 'TV mounting + Curtain installation'},
-      {'name': 'Premium Insurance', 'price': '\$30', 'icon': Icons.verified_user_rounded, 'desc': 'Coverage up to \$10,000'},
-    ];
-
-    return ListView.builder(
-      padding: const EdgeInsets.all(24),
-      itemCount: addons.length + 1,
-      itemBuilder: (context, index) {
-        if (index == 0) return _buildSectionTitle('Available Add-ons');
-        final item = addons[index - 1];
-        final isSelected = selectedAddons.contains(item['name']);
-        return _buildRichSelectionCard(item, isSelected);
-      },
-    );
-  }
-
-  Widget _buildTruckPackageStep() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildSectionTitle('Vehicle Selection'),
-          const SizedBox(height: 16),
-          _buildHorizontalTruckList(),
-          const SizedBox(height: 32),
-          _buildSectionTitle('Service Package'),
-          const SizedBox(height: 16),
-          _buildPackageSelector(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildReviewPaymentStep() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildSectionTitle('Review Details'),
-          const SizedBox(height: 16),
-          _buildDetailedSummaryCard(),
-          const SizedBox(height: 32),
-          _buildSectionTitle('Payment Method'),
-          const SizedBox(height: 16),
-          _buildPaymentSelector(),
-        ],
-      ),
-    );
-  }
-
-  // --- RICH COMPONENT WIDGETS ---
-
-  Widget _buildSectionTitle(String title) {
-    return Text(
-      title,
-      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppTheme.textPrimary, letterSpacing: -0.5),
-    );
-  }
-
-  Widget _buildSelectionGrid(List<String> items, String selected, Function(String) onSelect) {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-        childAspectRatio: 1.2,
-      ),
-      itemCount: items.length,
-      itemBuilder: (context, index) {
-        final item = items[index];
-        final isSelected = selected == item;
-        return GestureDetector(
-          onTap: () => onSelect(item),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            decoration: BoxDecoration(
-              color: isSelected ? AppTheme.primaryColor : AppTheme.softCyan,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: isSelected ? AppTheme.primaryColor : Colors.transparent),
-            ),
-            child: Center(
-              child: Text(
-                item,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: isSelected ? Colors.white : AppTheme.primaryColor,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildCounterSelection(List<String> items, String selected, Function(String) onSelect) {
+  Widget _buildCategoryTabs(List<String> categories) {
     return Container(
-      height: 60,
-      decoration: BoxDecoration(
-        color: AppTheme.scaffoldBackgroundColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: items.map((item) {
-          final isSelected = selected == item;
-          return GestureDetector(
-            onTap: () => onSelect(item),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                color: isSelected ? AppTheme.primaryColor : Colors.transparent,
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: Text(
-                item,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: isSelected ? Colors.white : AppTheme.textSecondary,
-                ),
-              ),
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-
-  Widget _buildModernChip(String label, IconData icon, bool isActive) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => selectedTimeSlot = label),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          margin: const EdgeInsets.symmetric(horizontal: 4),
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          decoration: BoxDecoration(
-            color: isActive ? AppTheme.primaryColor : Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: isActive ? AppTheme.primaryColor : Colors.grey.shade200),
-            boxShadow: isActive ? [BoxShadow(color: AppTheme.primaryColor.withOpacity(0.2), blurRadius: 10)] : null,
-          ),
-          child: Column(
-            children: [
-              Icon(icon, color: isActive ? Colors.white : AppTheme.primaryColor),
-              const SizedBox(height: 8),
-              Text(label, style: TextStyle(color: isActive ? Colors.white : AppTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 12)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRichSelectionCard(Map<String, dynamic> item, bool isSelected) {
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          if (isSelected) {
-            selectedAddons.remove(item['name']);
-          } else {
-            selectedAddons.add(item['name'] as String);
-          }
-        });
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        margin: const EdgeInsets.only(top: 16),
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: isSelected ? AppTheme.softCyan : Colors.white,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: isSelected ? AppTheme.primaryColor : Colors.grey.shade100, width: 2),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: isSelected ? AppTheme.primaryColor : AppTheme.softCyan, borderRadius: BorderRadius.circular(16)),
-              child: Icon(item['icon'] as IconData, color: isSelected ? Colors.white : AppTheme.primaryColor),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(item['name'] as String, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-                  Text(item['desc'] as String, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
-                ],
-              ),
-            ),
-            Text(item['price'] as String, style: const TextStyle(fontWeight: FontWeight.w900, color: AppTheme.primaryColor)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHorizontalTruckList() {
-    final trucks = [
-      {'name': 'Small Truck', 'capacity': '1.5 Ton', 'img': Icons.local_shipping_rounded},
-      {'name': 'Medium Truck', 'capacity': '3 Ton', 'img': Icons.local_shipping_rounded},
-      {'name': 'Large Truck', 'capacity': '5 Ton', 'img': Icons.local_shipping_rounded},
-    ];
-
-    return SizedBox(
-      height: 160,
+      height: 50,
+      margin: const EdgeInsets.symmetric(vertical: 10),
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
-        itemCount: trucks.length,
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        itemCount: categories.length,
         itemBuilder: (context, index) {
-          final item = trucks[index];
-          final isSelected = selectedTruck == item['name'];
+          final cat = categories[index];
+          final isActive = selectedCategory == cat;
           return GestureDetector(
-            onTap: () => setState(() => selectedTruck = item['name'] as String),
+            onTap: () => setState(() => selectedCategory = cat),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              width: 140,
-              margin: const EdgeInsets.only(right: 16),
-              padding: const EdgeInsets.all(20),
+              margin: const EdgeInsets.only(right: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               decoration: BoxDecoration(
-                color: isSelected ? AppTheme.primaryColor : AppTheme.softPurple,
-                borderRadius: BorderRadius.circular(24),
+                color: isActive ? AppTheme.primaryColor : AppTheme.softCyan,
+                borderRadius: BorderRadius.circular(15),
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(item['img'] as IconData, size: 40, color: isSelected ? Colors.white : AppTheme.primaryColor),
-                  const SizedBox(height: 12),
-                  Text(item['name'] as String, style: TextStyle(fontWeight: FontWeight.bold, color: isSelected ? Colors.white : AppTheme.textPrimary, fontSize: 13)),
-                  Text(item['capacity'] as String, style: TextStyle(color: isSelected ? Colors.white70 : AppTheme.textSecondary, fontSize: 11)),
-                ],
+              child: Center(
+                child: Text(
+                  cat,
+                  style: TextStyle(fontWeight: FontWeight.w900, color: isActive ? Colors.white : AppTheme.primaryColor, fontSize: 13),
+                ),
               ),
             ),
           );
@@ -443,99 +223,318 @@ class _ResidentialBookingPageState extends State<ResidentialBookingPage> {
     );
   }
 
-  Widget _buildPackageSelector() {
-    final packages = ['Basic', 'Standard', 'Premium', 'VIP'];
-    return Row(
-      children: packages.map((p) {
-        final isSelected = selectedPackage == p;
-        return Expanded(
-          child: GestureDetector(
-            onTap: () => setState(() => selectedPackage = p),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(
-                color: isSelected ? AppTheme.primaryColor : Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: isSelected ? AppTheme.primaryColor : Colors.grey.shade200),
-              ),
-              child: Center(
-                child: Text(
-                  p,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 12,
-                    color: isSelected ? Colors.white : AppTheme.textPrimary,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  Widget _buildDetailedSummaryCard() {
+  Widget _buildItemCard(InventoryItem item) {
     return Container(
-      padding: const EdgeInsets.all(24),
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.softCyan,
-        borderRadius: BorderRadius.circular(32),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10)],
+        border: Border.all(color: item.quantity > 0 ? AppTheme.primaryColor.withOpacity(0.3) : Colors.transparent),
       ),
-      child: Column(
-        children: [
-          _buildDetailRow(Icons.apartment_rounded, 'From', 'Marina Heights, Tower A'),
-          _buildDetailRow(Icons.location_on_rounded, 'To', 'Downtown Residences, G2'),
-          const Divider(height: 32, color: Colors.white),
-          _buildDetailRow(Icons.calendar_month_rounded, 'Date', 'Tuesday, 24 May 2026'),
-          _buildDetailRow(Icons.timer_rounded, 'Time', '09:00 AM - 12:00 PM'),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDetailRow(IconData icon, String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: AppTheme.primaryColor),
-          const SizedBox(width: 12),
-          Text('$label: ', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13)),
-          Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13))),
+          Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(color: AppTheme.softPurple, borderRadius: BorderRadius.circular(16)),
+            child: const Icon(Icons.inventory_2_rounded, color: AppTheme.primaryColor),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(item.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                Text('${item.volumeCft.toInt()} CFT | \$${item.basePrice.toInt()}', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+              ],
+            ),
+          ),
+          _buildQuantitySelector(item),
         ],
       ),
     );
   }
 
-  Widget _buildPaymentSelector() {
-    return Column(
+  Widget _buildQuantitySelector(InventoryItem item) {
+    return Row(
       children: [
-        _buildPaymentItem('Network Pay (Wallet)', Icons.account_balance_wallet_rounded, true),
-        const SizedBox(height: 12),
-        _buildPaymentItem('Credit Card', Icons.credit_card_rounded, false),
-        const SizedBox(height: 12),
-        _buildPaymentItem('Apple Pay', Icons.apple_rounded, false),
+        _qtyBtn(Icons.remove, () => setState(() { if (item.quantity > 0) item.quantity--; })),
+        SizedBox(width: 40, child: Center(child: Text('${item.quantity}', style: const TextStyle(fontWeight: FontWeight.w900)))),
+        _qtyBtn(Icons.add, () => setState(() => item.quantity++)),
       ],
     );
   }
 
-  Widget _buildPaymentItem(String label, IconData icon, bool isActive) {
+  Widget _qtyBtn(IconData icon, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(color: AppTheme.softCyan, borderRadius: BorderRadius.circular(8)),
+        child: Icon(icon, color: AppTheme.primaryColor, size: 18),
+      ),
+    );
+  }
+
+  // --- STEP 2: LOGISTICS ---
+
+  Widget _buildLogisticsStep() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Move Logistics', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 24),
+          _buildLocationField('Pickup Location', Icons.location_on_rounded, pickupLocation),
+          const SizedBox(height: 16),
+          _buildLocationField('Dropoff Location', Icons.flag_rounded, dropoffLocation),
+          const SizedBox(height: 32),
+          _buildFloorSelection(),
+          const SizedBox(height: 32),
+          _buildElevatorToggle(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLocationField(String label, IconData icon, String value) {
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: isActive ? AppTheme.primaryColor : Colors.grey.shade100, width: 2),
-      ),
+      decoration: BoxDecoration(color: AppTheme.softCyan, borderRadius: BorderRadius.circular(24)),
       child: Row(
         children: [
-          Icon(icon, color: AppTheme.textPrimary),
+          Icon(icon, color: AppTheme.primaryColor),
           const SizedBox(width: 16),
-          Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.bold))),
-          if (isActive) const Icon(Icons.check_circle_rounded, color: AppTheme.primaryColor),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 10, fontWeight: FontWeight.bold)),
+              Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFloorSelection() {
+    return Row(
+      children: [
+        Expanded(child: _buildFloorCounter('Pickup Floor', pickupFloor, (v) => setState(() => pickupFloor = v))),
+        const SizedBox(width: 16),
+        Expanded(child: _buildFloorCounter('Dropoff Floor', dropoffFloor, (v) => setState(() => dropoffFloor = v))),
+      ],
+    );
+  }
+
+  Widget _buildFloorCounter(String label, int value, Function(int) onChange) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(border: Border.all(color: Colors.grey.shade200), borderRadius: BorderRadius.circular(16)),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              GestureDetector(onTap: () { if (value > 0) onChange(value - 1); }, child: const Icon(Icons.remove, size: 20)),
+              Text('$value', style: const TextStyle(fontWeight: FontWeight.w900)),
+              GestureDetector(onTap: () => onChange(value + 1), child: const Icon(Icons.add, size: 20)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildElevatorToggle() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: AppTheme.softPurple, borderRadius: BorderRadius.circular(24)),
+      child: Row(
+        children: [
+          const Icon(Icons.elevator_rounded, color: AppTheme.primaryColor),
+          const SizedBox(width: 16),
+          const Expanded(child: Text('Service Elevator Available?', style: TextStyle(fontWeight: FontWeight.w900))),
+          Switch(value: hasElevator, onChanged: (v) => setState(() => hasElevator = v), activeColor: AppTheme.primaryColor),
+        ],
+      ),
+    );
+  }
+
+  // --- STEP 3: SERVICES ---
+
+  Widget _buildServicesStep() {
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Custom Services', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 24),
+          _buildServiceTile('Premium Packing', 'Full protection for all items', Icons.inventory_2_rounded, includePacking, (v) => setState(() => includePacking = v)),
+          _buildServiceTile('Furniture Assembly', 'Expert dismantling & setup', Icons.build_rounded, includeAssembly, (v) => setState(() => includeAssembly = v)),
+          _buildServiceTile('Short-term Storage', 'Safe storage for up to 30 days', Icons.warehouse_rounded, includeStorage, (v) => setState(() => includeStorage = v)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildServiceTile(String title, String desc, IconData icon, bool val, Function(bool) onChange) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: val ? AppTheme.softCyan : Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: val ? AppTheme.primaryColor : Colors.grey.shade100),
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.all(16),
+        leading: Icon(icon, color: AppTheme.primaryColor, size: 30),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
+        subtitle: Text(desc, style: const TextStyle(fontSize: 12)),
+        trailing: Checkbox(value: val, onChanged: (v) => onChange(v!), activeColor: AppTheme.primaryColor),
+        onTap: () => onChange(!val),
+      ),
+    );
+  }
+
+  // --- STEP 4: QUOTE SUMMARY ---
+
+  Widget _buildQuoteSummaryStep() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Final Move Quote', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 24),
+          _buildLogisticsSummary(),
+          const SizedBox(height: 24),
+          _buildCostBreakdown(),
+          const SizedBox(height: 24),
+          _buildResourceEstimation(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLogisticsSummary() {
+    return GlassContainer(
+      padding: const EdgeInsets.all(24),
+      opacity: 0.05,
+      child: Column(
+        children: [
+          _summaryRow(Icons.location_on_rounded, 'Pickup', pickupLocation),
+          const SizedBox(height: 12),
+          _summaryRow(Icons.flag_rounded, 'Dropoff', dropoffLocation),
+          const Divider(height: 32),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _infoPill(Icons.calendar_month_rounded, 'May 24th'),
+              _infoPill(Icons.elevator_rounded, hasElevator ? 'Elevator' : 'No Elevator'),
+              _infoPill(Icons.layers_rounded, 'Floors: $pickupFloor-$dropoffFloor'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _summaryRow(IconData icon, String label, String value) {
+    return Row(
+      children: [
+        Icon(icon, size: 16, color: AppTheme.primaryColor),
+        const SizedBox(width: 8),
+        Text('$label: ', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+        Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+      ],
+    );
+  }
+
+  Widget _infoPill(IconData icon, String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+      child: Row(
+        children: [
+          Icon(icon, size: 14, color: AppTheme.primaryColor),
+          const SizedBox(width: 6),
+          Text(label, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCostBreakdown() {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(color: AppTheme.softPurple, borderRadius: BorderRadius.circular(32)),
+      child: Column(
+        children: [
+          _costRow('Item Moving Cost', totalItemCost),
+          _costRow('Packing Charges', totalPackingCost),
+          _costRow('Labor & Professional Handling', laborCharges),
+          _costRow('Distance & Logistics', distanceCharges),
+          if (floorCharges > 0) _costRow('Manual Carry (Floor Charges)', floorCharges),
+          const Divider(height: 32, color: Colors.white30),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('TOTAL ESTIMATE', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              Text('\$${finalQuote.toInt()}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 22, color: AppTheme.primaryColor)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _costRow(String label, double val) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13)),
+          Text('\$${val.toInt()}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildResourceEstimation() {
+    return Row(
+      children: [
+        Expanded(
+          child: _estimationCard('Recommended Truck', recommendedTruck, Icons.local_shipping_rounded),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: _estimationCard('Recommended Crew', '$recommendedCrew Professional Movers', Icons.people_rounded),
+        ),
+      ],
+    );
+  }
+
+  Widget _estimationCard(String label, String value, IconData icon) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: AppTheme.softCyan, borderRadius: BorderRadius.circular(24)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: AppTheme.primaryColor),
+          const SizedBox(height: 12),
+          Text(label, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 10, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 4),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
         ],
       ),
     );
