@@ -12,7 +12,7 @@ class DashboardPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(),
+            _buildHeader(context),
             _buildStatsCard(),
             _buildQuickActions(context),
             _buildPromotionBanner(),
@@ -20,11 +20,11 @@ class DashboardPage extends StatelessWidget {
           ],
         ),
       ),
-      bottomNavigationBar: _buildBottomNav(),
+      bottomNavigationBar: _buildBottomNav(context),
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 60, 24, 20),
       child: Row(
@@ -114,9 +114,11 @@ class DashboardPage extends StatelessWidget {
   Widget _buildQuickActions(BuildContext context) {
     final actions = [
       {'name': 'Residential', 'icon': Icons.home_rounded, 'color': AppTheme.softCyan, 'route': '/residential-booking'},
-      {'name': 'My Bookings', 'icon': Icons.assignment_rounded, 'color': AppTheme.softPurple, 'route': null},
-      {'name': 'Gift Vouchers', 'icon': Icons.card_giftcard_rounded, 'color': AppTheme.softCyan, 'route': null},
-      {'name': 'Help Center', 'icon': Icons.help_outline_rounded, 'color': AppTheme.softPurple, 'route': null},
+      {'name': 'Commercial', 'icon': Icons.business_rounded, 'color': AppTheme.softPurple, 'route': null},
+      {'name': 'Storage', 'icon': Icons.warehouse_rounded, 'color': AppTheme.softGreen, 'route': null},
+      {'name': 'Logistics', 'icon': Icons.local_shipping_rounded, 'color': AppTheme.softCyan, 'route': null},
+      {'name': 'International', 'icon': Icons.public_rounded, 'color': AppTheme.softPurple, 'route': null},
+      {'name': 'Home Services', 'icon': Icons.handyman_rounded, 'color': AppTheme.softGreen, 'route': null},
     ];
 
     return GridView.builder(
@@ -197,7 +199,7 @@ class DashboardPage extends StatelessWidget {
     );
   }
 
-  Widget _buildBottomNav() {
+  Widget _buildBottomNav(BuildContext context) {
     return Container(
       height: 90,
       padding: const EdgeInsets.only(bottom: 20),

@@ -17,31 +17,31 @@ class ProfilePage extends StatelessWidget {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            _buildProfileHeader(),
+            _buildProfileHeader(context),
             _buildLoyaltyCard(),
             _buildSection([
-              _buildMenuItem(Icons.person_outline_rounded, 'Personal Information', 'Name, Email, Phone'),
-              _buildMenuItem(Icons.location_on_outlined, 'Saved Addresses', 'Home, Office, Other'),
+              _buildMenuItem(context, Icons.person_outline_rounded, 'Personal Information', 'Name, Email, Phone', '/personal-info'),
+              _buildMenuItem(context, Icons.location_on_outlined, 'Saved Addresses', 'Home, Office, Other', '/saved-addresses'),
             ]),
             _buildSection([
-              _buildMenuItem(Icons.assignment_outlined, 'My Bookings', 'Upcoming, Active, Completed'),
-              _buildMenuItem(Icons.map_outlined, 'Live Tracking', 'Real-time move updates'),
+              _buildMenuItem(context, Icons.assignment_outlined, 'My Bookings', 'Upcoming, Active, Completed', '/bookings-history'),
+              _buildMenuItem(context, Icons.map_outlined, 'Live Tracking', 'Real-time move updates', null),
             ]),
             _buildSection([
-              _buildMenuItem(Icons.credit_card_outlined, 'Payment Methods', 'Cards, Wallets, Billing'),
-              _buildMenuItem(Icons.notifications_none_rounded, 'Notifications', 'Alerts, Preferences'),
+              _buildMenuItem(context, Icons.credit_card_outlined, 'Payment Methods', 'Cards, Wallets, Billing', null),
+              _buildMenuItem(context, Icons.notifications_none_rounded, 'Notifications', 'Alerts, Preferences', null),
             ]),
             _buildSection([
-              _buildMenuItem(Icons.security_outlined, 'Security Settings', 'Password, 2FA, Sessions'),
-              _buildMenuItem(Icons.help_outline_rounded, 'Support & Help', 'Chat, Call, Tickets'),
+              _buildMenuItem(context, Icons.security_outlined, 'Security Settings', 'Password, 2FA, Sessions', null),
+              _buildMenuItem(context, Icons.help_outline_rounded, 'Support & Help', 'Chat, Call, Tickets', null),
             ]),
             _buildSection([
-              _buildMenuItem(Icons.star_outline_rounded, 'Ratings & Reviews', 'Crew feedback, History'),
-              _buildMenuItem(Icons.verified_user_outlined, 'Insurance & Claims', 'Policies, Active claims'),
+              _buildMenuItem(context, Icons.star_outline_rounded, 'Ratings & Reviews', 'Crew feedback, History', null),
+              _buildMenuItem(context, Icons.verified_user_outlined, 'Insurance & Claims', 'Policies, Active claims', null),
             ]),
             _buildSection([
-              _buildMenuItem(Icons.warehouse_outlined, 'Storage Management', 'Stored items, Units'),
-              _buildMenuItem(Icons.business_outlined, 'Corporate Profile', 'Business relocations'),
+              _buildMenuItem(context, Icons.warehouse_outlined, 'Storage Management', 'Stored items, Units', null),
+              _buildMenuItem(context, Icons.business_outlined, 'Corporate Profile', 'Business relocations', null),
             ]),
             const SizedBox(height: 40),
             _buildLogoutButton(),
@@ -52,7 +52,7 @@ class ProfilePage extends StatelessWidget {
     );
   }
 
-  Widget _buildProfileHeader() {
+  Widget _buildProfileHeader(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(24),
       child: Row(
@@ -86,7 +86,7 @@ class ProfilePage extends StatelessWidget {
           ),
           IconButton(
             icon: const Icon(Icons.edit_outlined, color: AppTheme.primaryColor),
-            onPressed: () {},
+            onPressed: () => Navigator.pushNamed(context, '/personal-info'),
           ),
         ],
       ),
@@ -143,7 +143,7 @@ class ProfilePage extends StatelessWidget {
     );
   }
 
-  Widget _buildMenuItem(IconData icon, String title, String subtitle) {
+  Widget _buildMenuItem(BuildContext context, IconData icon, String title, String subtitle, String? route) {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       leading: Container(
@@ -154,7 +154,11 @@ class ProfilePage extends StatelessWidget {
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
       subtitle: Text(subtitle, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
       trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Colors.grey),
-      onTap: () {},
+      onTap: () {
+        if (route != null) {
+          Navigator.pushNamed(context, route);
+        }
+      },
     );
   }
 
@@ -167,11 +171,10 @@ class ProfilePage extends StatelessWidget {
           foregroundColor: Colors.red,
           padding: const EdgeInsets.symmetric(vertical: 16),
           minimumSize: const Size(double.infinity, 0),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Colors.redAlpha20)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0x33FF0000))),
         ),
         child: const Text('Logout Account', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
     );
   }
 }
-const Color redAlpha20 = Color(0x33FF0000);

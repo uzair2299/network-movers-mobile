@@ -5,6 +5,9 @@ import '../features/auth/presentation/pages/register_page.dart';
 import '../features/home/presentation/pages/dashboard_page.dart';
 import '../features/booking/presentation/pages/residential_booking_page.dart';
 import '../features/profile/presentation/pages/profile_page.dart';
+import '../features/profile/presentation/pages/personal_info_page.dart';
+import '../features/profile/presentation/pages/saved_addresses_page.dart';
+import '../features/profile/presentation/pages/bookings_history_page.dart';
 
 class AppRouter {
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
@@ -21,6 +24,12 @@ class AppRouter {
         return MaterialPageRoute(builder: (_) => const ResidentialBookingPage());
       case '/profile':
         return MaterialPageRoute(builder: (_) => const ProfilePage());
+      case '/personal-info':
+        return MaterialPageRoute(builder: (_) => const PersonalInfoPage());
+      case '/saved-addresses':
+        return MaterialPageRoute(builder: (_) => const SavedAddressesPage());
+      case '/bookings-history':
+        return MaterialPageRoute(builder: (_) => const BookingsHistoryPage());
       default:
         return MaterialPageRoute(
           builder: (_) => Scaffold(
