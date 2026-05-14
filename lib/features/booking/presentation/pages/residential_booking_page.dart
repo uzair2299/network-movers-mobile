@@ -258,7 +258,7 @@ class _ResidentialBookingPageState extends State<ResidentialBookingPage> {
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10)]),
       child: Row(
         children: [
-          Container(width: 60, height: 60, decoration: BoxDecoration(color: const Color(0xFFF5F3FF), borderRadius: BorderRadius.circular(16)), child: const Icon(Icons.inventory_2_rounded, color: AppTheme.primaryColor)),
+          Container(width: 60, height: 60, decoration: BoxDecoration(color: const Color(0xFFF5F3FF), borderRadius: BorderRadius.circular(16)), child: Icon(item.icon, color: AppTheme.primaryColor)),
           const SizedBox(width: 16),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(item.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)), Text('${item.volumeCft.toInt()} CFT | \$${item.basePrice.toInt()}', style: const TextStyle(color: Colors.grey, fontSize: 12))])),
           Row(children: [
@@ -286,10 +286,25 @@ class _ResidentialBookingPageState extends State<ResidentialBookingPage> {
           _buildLocationField('Dropoff Location', Icons.flag_rounded, dropoffLocation),
           const SizedBox(height: 32),
           _buildFloorSelection(),
+          const SizedBox(height: 32),
+          _buildElevatorToggle(),
         ],
       ),
     );
   }
+
+  Widget _buildElevatorToggle() => Container(
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(color: const Color(0xFFF5F3FF), borderRadius: BorderRadius.circular(24)),
+    child: Row(
+      children: [
+        const Icon(Icons.elevator_rounded, color: AppTheme.primaryColor),
+        const SizedBox(width: 16),
+        const Expanded(child: Text('Service Elevator Available?', style: TextStyle(fontWeight: FontWeight.w900))),
+        Switch(value: hasElevator, onChanged: (v) => setState(() => hasElevator = v), activeColor: AppTheme.primaryColor),
+      ],
+    ),
+  );
 
   Widget _buildLocationField(String label, IconData icon, String value) => Container(padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: const Color(0xFFE0F2FE), borderRadius: BorderRadius.circular(24)), child: Row(children: [Icon(icon, color: AppTheme.primaryColor), const SizedBox(width: 16), Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: const TextStyle(color: Colors.grey, fontSize: 10, fontWeight: FontWeight.bold)), Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15))])]));
 
