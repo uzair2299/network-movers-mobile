@@ -15,6 +15,26 @@ class AppTheme {
   static const Color softPurple = Color(0xFFEEF2FF);
   static const Color softGreen = Color(0xFFF0FDF4);
 
+  // Premium Dark Auth Theme Palette
+  static const Color darkBgStart = Color(0xFF131C2E); // Deep Navy Slate
+  static const Color darkBgEnd = Color(0xFF0A0E1A);   // Deep Obsidian
+  static const Color darkInputBg = Color(0xFF1B2233);  // Sleek Dark Field Background
+  static const Color darkInputBorder = Color(0xFF2B364C); // Muted Blue-Gray Border
+  static const Color darkInputFocusedBorder = Color(0xFF5E72E4); // Indigo Highlight Border
+  static const Color premiumIndigo = Color(0xFF5E72E4); // Ultra-premium Purple Blue
+  static const Color premiumTextPrimary = Color(0xFFFFFFFF); // Clean White Text
+  static const Color premiumTextSecondary = Color(0xFF7E8B9B); // Soft Steel Label
+
+  // Premium Dark Gradient Background
+  static const LinearGradient darkAuthGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [
+      darkBgStart,
+      darkBgEnd,
+    ],
+  );
+
   // Gradients matching the PPT template
   static const LinearGradient primaryGradient = LinearGradient(
     begin: Alignment.topLeft,

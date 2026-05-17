@@ -1,118 +1,337 @@
 import 'package:flutter/material.dart';
 import 'package:network_mover/app/app_theme.dart';
 import 'package:network_mover/core/widgets/app_button.dart';
+import 'package:network_mover/features/auth/presentation/widgets/premium_logo_painter.dart';
+import 'package:network_mover/features/auth/presentation/widgets/premium_loader.dart';
 
-class RegisterPage extends StatelessWidget {
+class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
+
+  @override
+  State<RegisterPage> createState() => _RegisterPageState();
+}
+
+class _RegisterPageState extends State<RegisterPage> {
+  final _emailController = TextEditingController(text: 'canandoe@gmail.c');
+  final _phoneController = TextEditingController();
+  final _passwordController = TextEditingController(text: '123456');
+  bool _obscurePassword = true;
+  bool _acceptTerms1 = false;
+  bool _acceptTerms2 = true;
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _phoneController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _handleSignUp() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    // Simulate registration processing and encryption
+    await Future.delayed(const Duration(milliseconds: 1600));
+
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+    });
+    Navigator.pushReplacementNamed(context, '/dashboard');
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Stack(
-        children: [
-          // Background
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: MediaQuery.of(context).size.height * 0.4,
-            child: Image.asset(
-              'assets/images/auth_bg.png',
-              fit: BoxFit.cover,
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: AppTheme.darkAuthGradient,
+        ),
+        child: Stack(
+          children: [
+            // High-resolution premium background image
+            Positioned.fill(
+              child: Image.asset(
+                'assets/images/auth_bg.jpg',
+                fit: BoxFit.cover,
+              ),
             ),
-          ),
 
-          // Back Button
-          Positioned(
-            top: 50,
-            left: 24,
-            child: GestureDetector(
-              onTap: () => Navigator.pop(context),
+            // Dark translucent overlay to ensure absolute readability and high-contrast
+            Positioned.fill(
               child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.3),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+                color: const Color(0xFF070B19).withOpacity(0.72),
               ),
             ),
-          ),
-
-          // Register Card
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: MediaQuery.of(context).size.height * 0.8,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(32, 40, 32, 40),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(40)),
-              ),
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Get Started',
-                      style: TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFF1E3A8A),
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-                    _buildInputField('Full Name', 'Enter Full Name', Icons.person_outline_rounded),
-                    const SizedBox(height: 20),
-                    _buildInputField('Email', 'Enter Email', Icons.email_outlined),
-                    const SizedBox(height: 20),
-                    _buildInputField('Password', 'Enter Password', Icons.lock_outline_rounded, isPassword: true),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: Checkbox(value: true, onChanged: (v) {}, activeColor: Colors.blueAccent),
-                        ),
-                        const SizedBox(width: 8),
-                        const Expanded(
-                          child: Text(
-                            'I agree to the processing of Personal data',
-                            style: TextStyle(color: Colors.black54, fontSize: 13),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 32),
-                    AppButton(
-                      text: 'Sign up',
-                      onPressed: () => Navigator.pushReplacementNamed(context, '/dashboard'),
-                    ),
-                    const SizedBox(height: 32),
-                    _buildSocialLogin(),
-                    const SizedBox(height: 20),
-                    Center(
-                      child: GestureDetector(
-                        onTap: () => Navigator.pop(context),
-                        child: RichText(
-                          text: const TextSpan(
-                            text: 'Already have an account? ',
-                            style: TextStyle(color: Colors.black54),
-                            children: [
-                              TextSpan(
-                                text: 'Sign in',
-                                style: TextStyle(color: Colors.blueAccent, fontWeight: FontWeight.bold),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+            // Ambient glow effect in top right
+            Positioned(
+              top: -80,
+              right: -80,
+              width: 320,
+              height: 320,
+              child: Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      AppTheme.premiumIndigo.withOpacity(0.25),
+                      AppTheme.premiumIndigo.withOpacity(0.0),
+                    ],
+                  ),
                 ),
+              ),
+            ),
+
+            // Premium Chevron Monogram Logo in Top Right
+            const Positioned(
+              top: 50,
+              right: 10,
+              child: PremiumLogoWidget(size: 200),
+            ),
+
+            // Main Content Layout
+            SafeArea(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 28.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 70),
+
+                      // Back Button (Returns to Login Page)
+                      GestureDetector(
+                        onTap: () => Navigator.pop(context),
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 24),
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppTheme.darkInputBg,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AppTheme.darkInputBorder, width: 1),
+                          ),
+                          child: const Icon(
+                            Icons.arrow_back_ios_new_rounded,
+                            color: Colors.white,
+                            size: 16,
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 10),
+
+                      // Heading Pair
+                      const Text(
+                        'HELLO',
+                        style: TextStyle(
+                          color: AppTheme.premiumTextSecondary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 2.0,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Sign Up Now',
+                        style: TextStyle(
+                          color: AppTheme.premiumTextPrimary,
+                          fontSize: 36,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -1.0,
+                        ),
+                      ),
+
+                      const SizedBox(height: 36),
+
+                      // Email Field
+                      _buildInputFieldLabel('Email'),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _emailController,
+                        style: const TextStyle(color: Colors.white, fontSize: 15),
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: _buildInputDecoration(
+                          hintText: 'Enter your email',
+                          prefixIcon: Icons.email_outlined,
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // Phone Field
+                      _buildInputFieldLabel('Phone'),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _phoneController,
+                        style: const TextStyle(color: Colors.white, fontSize: 15),
+                        keyboardType: TextInputType.phone,
+                        decoration: _buildInputDecoration(
+                          hintText: 'Please enter your phone number',
+                          prefixIcon: Icons.phone_android_rounded,
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // Password Field
+                      _buildInputFieldLabel('Password'),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _passwordController,
+                        obscureText: _obscurePassword,
+                        style: const TextStyle(color: Colors.white, fontSize: 15),
+                        decoration: _buildInputDecoration(
+                          hintText: 'Please enter a password',
+                          prefixIcon: Icons.lock_outline_rounded,
+                          suffixIcon: GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _obscurePassword = !_obscurePassword;
+                              });
+                            },
+                            child: Icon(
+                              _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                              color: AppTheme.premiumTextSecondary,
+                              size: 20,
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      // Terms and Conditions Checkboxes
+                      _buildCheckboxRow(
+                        value: _acceptTerms1,
+                        text: 'I will also accept these terms.',
+                        onChanged: (val) {
+                          setState(() {
+                            _acceptTerms1 = val ?? false;
+                          });
+                        },
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      _buildCheckboxRow(
+                        value: _acceptTerms2,
+                        text: 'I accept the terms.',
+                        onChanged: (val) {
+                          setState(() {
+                            _acceptTerms2 = val ?? false;
+                          });
+                        },
+                      ),
+
+                      const SizedBox(height: 40),
+
+                      // Action Button
+                      AppButton(
+                        text: 'Sign Up',
+                        color: AppTheme.premiumIndigo,
+                        gradientColors: const [
+                          AppTheme.premiumIndigo,
+                          Color(0xFF4C51BF),
+                        ],
+                        onPressed: _handleSignUp,
+                        isLoading: _isLoading,
+                      ),
+
+                      const SizedBox(height: 36),
+
+                      // Sign In Switch
+                      Center(
+                        child: GestureDetector(
+                          onTap: () => Navigator.pop(context),
+                          child: RichText(
+                            text: const TextSpan(
+                              text: 'Already have an account? ',
+                              style: TextStyle(
+                                color: AppTheme.premiumTextSecondary,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              children: [
+                                TextSpan(
+                                  text: 'Sign in',
+                                  style: TextStyle(
+                                    color: AppTheme.premiumIndigo,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 40),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            
+            // Premium full-page glassmorphism loading overlay
+            if (_isLoading)
+              const PremiumLoaderOverlay(
+                message: 'Creating Account',
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInputFieldLabel(String label) {
+    return Text(
+      label,
+      style: const TextStyle(
+        color: AppTheme.premiumTextSecondary,
+        fontSize: 11,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 1.0,
+      ),
+    );
+  }
+
+  Widget _buildCheckboxRow({
+    required bool value,
+    required String text,
+    required ValueChanged<bool?> onChanged,
+  }) {
+    return GestureDetector(
+      onTap: () => onChanged(!value),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 24,
+            height: 24,
+            child: Checkbox(
+              value: value,
+              activeColor: AppTheme.premiumIndigo,
+              checkColor: Colors.white,
+              side: const BorderSide(color: AppTheme.darkInputBorder, width: 1.5),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+              onChanged: onChanged,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                color: AppTheme.premiumTextSecondary,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -121,73 +340,42 @@ class RegisterPage extends StatelessWidget {
     );
   }
 
-  Widget _buildInputField(String label, String hint, IconData icon, {bool isPassword = false}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(color: Colors.black54, fontSize: 12, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.grey.shade50,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.grey.shade200),
-          ),
-          child: TextField(
-            obscureText: isPassword,
-            decoration: InputDecoration(
-              hintText: hint,
-              prefixIcon: Icon(icon, color: Colors.blueAccent, size: 20),
-              border: InputBorder.none,
-              contentPadding: const EdgeInsets.all(16),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSocialLogin() {
-    return Column(
-      children: [
-        const Row(
-          children: [
-            Expanded(child: Divider()),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              child: Text('Sign up with', style: TextStyle(color: Colors.black26, fontSize: 12)),
-            ),
-            Expanded(child: Divider()),
-          ],
-        ),
-        const SizedBox(height: 24),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _socialIcon(Icons.facebook_rounded, Colors.blue),
-            const SizedBox(width: 20),
-            _socialIcon(Icons.alternate_email_rounded, Colors.lightBlue),
-            const SizedBox(width: 20),
-            _socialIcon(Icons.g_mobiledata_rounded, Colors.red),
-            const SizedBox(width: 20),
-            _socialIcon(Icons.apple_rounded, Colors.black),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _socialIcon(IconData icon, Color color) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.grey.shade200),
+  InputDecoration _buildInputDecoration({
+    required String hintText,
+    required IconData prefixIcon,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      filled: true,
+      fillColor: AppTheme.darkInputBg,
+      hintText: hintText,
+      hintStyle: const TextStyle(
+        color: AppTheme.premiumTextSecondary,
+        fontSize: 14,
       ),
-      child: Icon(icon, size: 24, color: color),
+      prefixIcon: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16.0),
+        child: Icon(prefixIcon, color: Colors.white, size: 20),
+      ),
+      suffixIcon: suffixIcon != null
+          ? Padding(
+              padding: const EdgeInsets.only(right: 12.0),
+              child: suffixIcon,
+            )
+          : null,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppTheme.darkInputBorder, width: 1.2),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppTheme.darkInputFocusedBorder, width: 1.5),
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppTheme.darkInputBorder, width: 1.2),
+      ),
     );
   }
 }

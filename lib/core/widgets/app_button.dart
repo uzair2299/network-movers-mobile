@@ -8,6 +8,7 @@ class AppButton extends StatefulWidget {
   final bool isFullWidth;
   final double borderRadius;
   final IconData? icon;
+  final bool isLoading;
 
   const AppButton({
     super.key,
@@ -18,6 +19,7 @@ class AppButton extends StatefulWidget {
     this.isFullWidth = true,
     this.borderRadius = 16,
     this.icon,
+    this.isLoading = false,
   });
 
   @override
@@ -47,10 +49,10 @@ class _AppButtonState extends State<AppButton> with SingleTickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTapDown: (_) => _controller.forward(),
-      onTapUp: (_) => _controller.reverse(),
-      onTapCancel: () => _controller.reverse(),
-      onTap: widget.onPressed,
+      onTapDown: (_) => widget.isLoading ? null : _controller.forward(),
+      onTapUp: (_) => widget.isLoading ? null : _controller.reverse(),
+      onTapCancel: () => widget.isLoading ? null : _controller.reverse(),
+      onTap: widget.isLoading ? null : widget.onPressed,
       child: ScaleTransition(
         scale: _scaleAnimation,
         child: Container(
@@ -75,24 +77,33 @@ class _AppButtonState extends State<AppButton> with SingleTickerProviderStateMix
             ],
           ),
           child: Center(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (widget.icon != null) ...[
-                  Icon(widget.icon, color: Colors.white, size: 20),
-                  const SizedBox(width: 10),
-                ],
-                Text(
-                  widget.text,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.5,
+            child: widget.isLoading
+                ? const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                      strokeWidth: 2.5,
+                    ),
+                  )
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (widget.icon != null) ...[
+                        Icon(widget.icon, color: Colors.white, size: 20),
+                        const SizedBox(width: 10),
+                      ],
+                      Text(
+                        widget.text,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
           ),
         ),
       ),

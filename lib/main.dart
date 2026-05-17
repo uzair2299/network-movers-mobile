@@ -5,7 +5,7 @@ import 'app/app_initializer.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
-  // Initialize app dependencies
+  // Initialize app dependenciesx
   await AppInitializer.init();
   
   runApp(const MyApp());
