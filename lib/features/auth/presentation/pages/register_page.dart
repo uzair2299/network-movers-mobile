@@ -16,8 +16,7 @@ class _RegisterPageState extends State<RegisterPage> {
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController(text: '123456');
   bool _obscurePassword = true;
-  bool _acceptTerms1 = false;
-  bool _acceptTerms2 = true;
+  bool _acceptTerms = false;
   bool _isLoading = false;
 
   @override
@@ -29,6 +28,17 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   void _handleSignUp() async {
+    if (!_acceptTerms) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please accept the Terms & Conditions to proceed.'),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
     setState(() {
       _isLoading = true;
     });
@@ -88,12 +98,7 @@ class _RegisterPageState extends State<RegisterPage> {
               ),
             ),
 
-            // Premium Chevron Monogram Logo in Top Right
-            const Positioned(
-              top: 50,
-              right: 10,
-              child: PremiumLogoWidget(size: 200),
-            ),
+
 
             // Main Content Layout
             SafeArea(
@@ -207,28 +212,8 @@ class _RegisterPageState extends State<RegisterPage> {
 
                       const SizedBox(height: 24),
 
-                      // Terms and Conditions Checkboxes
-                      _buildCheckboxRow(
-                        value: _acceptTerms1,
-                        text: 'I will also accept these terms.',
-                        onChanged: (val) {
-                          setState(() {
-                            _acceptTerms1 = val ?? false;
-                          });
-                        },
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      _buildCheckboxRow(
-                        value: _acceptTerms2,
-                        text: 'I accept the terms.',
-                        onChanged: (val) {
-                          setState(() {
-                            _acceptTerms2 = val ?? false;
-                          });
-                        },
-                      ),
+                      // Terms and Conditions Link Checkbox Row
+                      _buildTermsCheckboxRow(),
 
                       const SizedBox(height: 40),
 
@@ -302,41 +287,64 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  Widget _buildCheckboxRow({
-    required bool value,
-    required String text,
-    required ValueChanged<bool?> onChanged,
-  }) {
-    return GestureDetector(
-      onTap: () => onChanged(!value),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: 24,
-            height: 24,
-            child: Checkbox(
-              value: value,
-              activeColor: AppTheme.premiumIndigo,
-              checkColor: Colors.white,
-              side: const BorderSide(color: AppTheme.darkInputBorder, width: 1.5),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-              onChanged: onChanged,
-            ),
+  Widget _buildTermsCheckboxRow() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        SizedBox(
+          width: 24,
+          height: 24,
+          child: Checkbox(
+            value: _acceptTerms,
+            activeColor: AppTheme.premiumIndigo,
+            checkColor: Colors.white,
+            side: const BorderSide(color: AppTheme.darkInputBorder, width: 1.5),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+            onChanged: (val) {
+              setState(() {
+                _acceptTerms = val ?? false;
+              });
+            },
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              text,
-              style: const TextStyle(
-                color: AppTheme.premiumTextSecondary,
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: GestureDetector(
+            onTap: () async {
+              // Navigate to terms page. If accepted, return true
+              final accepted = await Navigator.pushNamed(context, '/terms');
+              if (accepted == true) {
+                setState(() {
+                  _acceptTerms = true;
+                });
+              }
+            },
+            child: RichText(
+              text: const TextSpan(
+                text: 'I agree to the ',
+                style: TextStyle(
+                  color: AppTheme.premiumTextSecondary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+                children: [
+                  TextSpan(
+                    text: 'Terms & Conditions',
+                    style: TextStyle(
+                      color: AppTheme.premiumIndigo,
+                      fontWeight: FontWeight.w800,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                  TextSpan(
+                    text: ' and Privacy Policy.',
+                  ),
+                ],
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

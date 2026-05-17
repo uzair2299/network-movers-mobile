@@ -96,12 +96,7 @@ class _LoginPageState extends State<LoginPage> {
               ),
             ),
 
-            // Premium Double Chevron Monogram Logo in Top Right
-            const Positioned(
-              top: 50,
-              right: 10,
-              child: PremiumLogoWidget(size: 200),
-            ),
+
 
             // Main Content Layout
             SafeArea(

@@ -3,6 +3,7 @@ import '../features/auth/presentation/pages/splash_page.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/register_page.dart';
 import '../features/auth/presentation/pages/forgot_password_page.dart';
+import '../features/auth/presentation/pages/terms_page.dart';
 import '../features/home/presentation/pages/dashboard_page.dart';
 import '../features/booking/presentation/pages/residential_booking_page.dart';
 import '../features/profile/presentation/pages/profile_page.dart';
@@ -21,6 +22,8 @@ class AppRouter {
         return MaterialPageRoute(builder: (_) => const RegisterPage());
       case '/forgot-password':
         return MaterialPageRoute(builder: (_) => const ForgotPasswordPage());
+      case '/terms':
+        return MaterialPageRoute(builder: (_) => const TermsPage());
       case '/dashboard':
         return MaterialPageRoute(builder: (_) => const DashboardPage());
       case '/residential-booking':

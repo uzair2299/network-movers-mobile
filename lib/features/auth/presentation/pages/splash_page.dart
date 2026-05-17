@@ -98,14 +98,9 @@ class SplashPage extends StatelessWidget {
 
                     const SizedBox(height: 50),
 
-                    // Central glowing visual - Large brand logo
-                    Expanded(
-                      child: Center(
-                        child: Hero(
-                          tag: 'auth_logo',
-                          child: PremiumLogoWidget(size: size.width * 0.65),
-                        ),
-                      ),
+                    // Centered empty spacer to give prominence to the background plexus network
+                    const Expanded(
+                      child: SizedBox(),
                     ),
 
                     // Welcome Text Content
