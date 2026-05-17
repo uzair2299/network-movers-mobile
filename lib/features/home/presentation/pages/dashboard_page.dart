@@ -231,14 +231,7 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
               child: IconButton(
                 icon: const Icon(Icons.notifications_none_rounded, color: Colors.white, size: 22),
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('No new notifications.'),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                },
+                onPressed: () => Navigator.pushNamed(context, '/notifications'),
               ),
             ),
             Positioned(
@@ -537,9 +530,29 @@ class _DashboardPageState extends State<DashboardPage> {
                       style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Mover: Alex Carter • Toyota Dyna Hino',
-                      style: TextStyle(color: Color(0xFF93C5FD), fontSize: 12.5, fontWeight: FontWeight.bold),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Mover: Alex Carter • Toyota Dyna Hino',
+                            style: TextStyle(color: Color(0xFF93C5FD), fontSize: 12.5, fontWeight: FontWeight.bold),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        GestureDetector(
+                          onTap: () => Navigator.pushNamed(context, '/chat'),
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF10B981).withOpacity(0.12),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: const Color(0xFF10B981).withOpacity(0.3), width: 1),
+                            ),
+                            child: const Icon(Icons.chat_bubble_rounded, color: Color(0xFF34D399), size: 12),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -1027,6 +1040,9 @@ class _DashboardPageState extends State<DashboardPage> {
           _currentBottomTab = index;
         });
 
+        if (index == 2) {
+          Navigator.pushNamed(context, '/chat');
+        }
         if (index == 3) {
           Navigator.pushNamed(context, '/profile');
         }
@@ -1057,6 +1073,272 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
+  // Interactive Simulated Map overlay bottom-sheet dialog
+  void _showSimulatedMapDialog(TextEditingController controller, String hint) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF0F172A), // Matches premium dark tech map grid
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+      ),
+      builder: (context) {
+        String searchVal = '';
+        String selectedLocation = '';
+        double selectedDistance = 15.0;
+        final list = [
+          {'name': 'Clifton Beach, Karachi 🌊', 'dist': 12.0},
+          {'name': 'DHA Phase 6, Karachi 📍', 'dist': 8.0},
+          {'name': 'PECHS Block 3, Karachi 🏠', 'dist': 16.0},
+          {'name': 'Gulshan-e-Iqbal, Karachi 🏢', 'dist': 24.0},
+          {'name': 'Bahria Town, Karachi 🏰', 'dist': 48.0},
+        ];
+
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Container(
+              height: MediaQuery.of(context).size.height * 0.85,
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Drag handle bar
+                  Center(
+                    child: Container(
+                      width: 48,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Title bar
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'SELECT $hint'.toUpperCase(),
+                            style: const TextStyle(
+                              color: Color(0xFF3B82F6),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 2.0,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Karachi Active Area Coverage',
+                            style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close_rounded, color: Colors.white),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+
+                  // Simulated neon tech vector map grid
+                  Container(
+                    height: 200,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF070B19),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: Colors.white.withOpacity(0.08), width: 1.5),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(18),
+                      child: Stack(
+                        children: [
+                          // Vector city street lines
+                          Positioned.fill(
+                            child: CustomPaint(
+                              painter: MapGridPainter(
+                                selected: selectedLocation.isNotEmpty,
+                              ),
+                            ),
+                          ),
+
+                          // pulsing radar ping marker if address chosen
+                          if (selectedLocation.isNotEmpty)
+                            const Center(
+                              child: PulseMarkerWidget(),
+                            ),
+
+                          // Address pin prompt overlay
+                          Positioned(
+                            bottom: 12,
+                            left: 12,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0F172A).withOpacity(0.85),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: Colors.white.withOpacity(0.08)),
+                              ),
+                              child: Text(
+                                selectedLocation.isEmpty
+                                    ? '📍 Tap Karachi location below to place pin...'
+                                    : '📍 Pin Placed: ${selectedLocation.split(',')[0]}',
+                                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // Search Address Input
+                  TextField(
+                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                    decoration: InputDecoration(
+                      hintText: 'Search address in Karachi...',
+                      hintStyle: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 14),
+                      prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF3B82F6)),
+                      filled: true,
+                      fillColor: const Color(0xFF181F38),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: Colors.white.withOpacity(0.08), width: 1.2),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFF3B82F6), width: 1.5),
+                      ),
+                    ),
+                    onChanged: (val) {
+                      setModalState(() {
+                        searchVal = val;
+                      });
+                    },
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  // Suggestions Header
+                  const Text(
+                    'POPULAR MOVING HUBS',
+                    style: TextStyle(
+                      color: Color(0xFF93C5FD),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Moving hubs list
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: list.length,
+                      physics: const BouncingScrollPhysics(),
+                      itemBuilder: (context, idx) {
+                        final item = list[idx];
+                        final name = item['name'] as String;
+                        final dist = item['dist'] as double;
+                        final isSelected = selectedLocation == name;
+
+                        if (searchVal.isNotEmpty && !name.toLowerCase().contains(searchVal.toLowerCase())) {
+                          return const SizedBox.shrink();
+                        }
+
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          decoration: BoxDecoration(
+                            color: isSelected ? const Color(0xFF2563EB).withOpacity(0.12) : const Color(0xFF181F38).withOpacity(0.6),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isSelected ? const Color(0xFF3B82F6) : Colors.white.withOpacity(0.06),
+                              width: isSelected ? 1.5 : 1.2,
+                            ),
+                          ),
+                          child: ListTile(
+                            leading: Icon(
+                              Icons.location_on_rounded,
+                              color: isSelected ? const Color(0xFF3B82F6) : Colors.white.withOpacity(0.4),
+                              size: 20,
+                            ),
+                            title: Text(
+                              name,
+                              style: TextStyle(
+                                color: isSelected ? Colors.white : Colors.white.withOpacity(0.9),
+                                fontSize: 13,
+                                fontWeight: isSelected ? FontWeight.w900 : FontWeight.bold,
+                              ),
+                            ),
+                            subtitle: Text(
+                              'Estimated distance: $dist km',
+                              style: TextStyle(
+                                color: isSelected ? const Color(0xFF93C5FD) : Colors.white.withOpacity(0.5),
+                                fontSize: 11.5,
+                              ),
+                            ),
+                            trailing: isSelected
+                                ? const Icon(Icons.check_circle_rounded, color: Color(0xFF3B82F6), size: 20)
+                                : const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white24, size: 12),
+                            onTap: () {
+                              setModalState(() {
+                                selectedLocation = name;
+                                selectedDistance = dist;
+                              });
+                            },
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Confirm button
+                  AppButton(
+                    text: selectedLocation.isEmpty ? 'Select Location above' : 'Confirm & Apply Location',
+                    color: selectedLocation.isEmpty ? Colors.white24 : const Color(0xFF2563EB),
+                    gradientColors: selectedLocation.isEmpty
+                        ? null
+                        : const [
+                            Color(0xFF2563EB),
+                            Color(0xFF1D4ED8),
+                          ],
+                    onPressed: () {
+                      if (selectedLocation.isEmpty) return;
+                      setState(() {
+                        controller.text = selectedLocation;
+                        _distanceKm = selectedDistance; // Dynamically updates estimator distance!
+                      });
+                      Navigator.pop(context);
+                      
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('📍 $hint set to $selectedLocation. Estimator updated to ${selectedDistance.round()} km!'),
+                          backgroundColor: const Color(0xFF0D9488),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   Widget _buildCardInputField({
     required TextEditingController controller,
     required String hint,
@@ -1067,27 +1349,164 @@ class _DashboardPageState extends State<DashboardPage> {
         Icon(icon, color: const Color(0xFF3B82F6), size: 20),
         const SizedBox(width: 12),
         Expanded(
-          child: TextField(
-            controller: controller,
-            style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
-            decoration: InputDecoration(
-              hintText: hint,
-              hintStyle: TextStyle(color: Colors.white.withOpacity(0.36), fontSize: 14, fontWeight: FontWeight.normal),
-              filled: true,
-              fillColor: const Color(0xFF181F38), // High contrast field background
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.08), width: 1.2),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Color(0xFF3B82F6), width: 1.5),
+          child: GestureDetector(
+            onTap: () => _showSimulatedMapDialog(controller, hint),
+            child: AbsorbPointer(
+              child: TextField(
+                controller: controller,
+                readOnly: true,
+                style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                decoration: InputDecoration(
+                  hintText: hint,
+                  hintStyle: TextStyle(color: Colors.white.withOpacity(0.36), fontSize: 14, fontWeight: FontWeight.normal),
+                  filled: true,
+                  fillColor: const Color(0xFF181F38), // High contrast field background
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: Colors.white.withOpacity(0.08), width: 1.2),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFF3B82F6), width: 1.5),
+                  ),
+                ),
               ),
             ),
           ),
         ),
       ],
+    );
+  }
+}
+
+// Custom painter to draw illuminated abstract grid streets
+class MapGridPainter extends CustomPainter {
+  final bool selected;
+  MapGridPainter({required this.selected});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gridPaint = Paint()
+      ..color = Colors.white.withOpacity(0.04)
+      ..strokeWidth = 1.0;
+
+    final roadPaint = Paint()
+      ..color = const Color(0xFF2563EB).withOpacity(0.12)
+      ..strokeWidth = 4.0;
+
+    final highwayPaint = Paint()
+      ..color = const Color(0xFF2563EB).withOpacity(0.24)
+      ..strokeWidth = 6.0;
+
+    // Draw grid lines
+    const spacing = 20.0;
+    for (double x = 0; x < size.width; x += spacing) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
+    }
+    for (double y = 0; y < size.height; y += spacing) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+
+    // Draw abstract streets
+    canvas.drawLine(Offset(0, size.height * 0.4), Offset(size.width, size.height * 0.4), roadPaint);
+    canvas.drawLine(Offset(size.width * 0.3, 0), Offset(size.width * 0.3, size.height), roadPaint);
+    canvas.drawLine(Offset(size.width * 0.75, 0), Offset(size.width * 0.75, size.height), roadPaint);
+
+    // Thick main highway crossing
+    canvas.drawLine(Offset(0, size.height * 0.1), Offset(size.width, size.height * 0.9), highwayPaint);
+
+    // If address selected, draw glowing emerald vector path connecting pins
+    if (selected) {
+      final routePaint = Paint()
+        ..color = const Color(0xFF10B981) // Glowing path
+        ..strokeWidth = 3.5
+        ..strokeCap = StrokeCap.round
+        ..style = PaintingStyle.stroke;
+
+      final path = Path();
+      path.moveTo(size.width * 0.3, size.height * 0.4);
+      path.lineTo(size.width * 0.5, size.height * 0.4);
+      path.lineTo(size.width * 0.5, size.height * 0.55);
+      path.lineTo(size.width * 0.75, size.height * 0.55);
+
+      canvas.drawPath(path, routePaint);
+
+      // Start Node (Pickup)
+      final startPaint = Paint()..color = const Color(0xFF10B981);
+      final startOuterPaint = Paint()..color = const Color(0xFF10B981).withOpacity(0.25);
+      canvas.drawCircle(Offset(size.width * 0.3, size.height * 0.4), 6, startPaint);
+      canvas.drawCircle(Offset(size.width * 0.3, size.height * 0.4), 12, startOuterPaint);
+
+      // End Node (Dropoff)
+      final endPaint = Paint()..color = const Color(0xFFEF4444);
+      final endOuterPaint = Paint()..color = const Color(0xFFEF4444).withOpacity(0.25);
+      canvas.drawCircle(Offset(size.width * 0.75, size.height * 0.55), 6, endPaint);
+      canvas.drawCircle(Offset(size.width * 0.75, size.height * 0.55), 12, endOuterPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant MapGridPainter oldDelegate) => oldDelegate.selected != selected;
+}
+
+// Glowing Radar Ping Beacon animation
+class PulseMarkerWidget extends StatefulWidget {
+  const PulseMarkerWidget({super.key});
+
+  @override
+  State<PulseMarkerWidget> createState() => _PulseMarkerWidgetState();
+}
+
+class _PulseMarkerWidgetState extends State<PulseMarkerWidget>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 70 * _controller.value,
+              height: 70 * _controller.value,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFF2563EB).withOpacity(1.0 - _controller.value),
+              ),
+            ),
+            Container(
+              width: 14,
+              height: 14,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: Color(0xFF3B82F6),
+                boxShadow: [
+                  BoxShadow(color: Colors.white, blurRadius: 4),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
