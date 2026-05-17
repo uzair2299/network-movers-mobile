@@ -13,18 +13,18 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   int _currentBottomTab = 0;
 
-  // Step 2 - Main Booking Card States
+  // Main Booking Card States
   final _pickupController = TextEditingController();
   final _dropoffController = TextEditingController();
   String _selectedMoveSize = 'Studio';
   final List<String> _moveSizes = ['Studio', '1 Bedroom', 'Office', 'Full House'];
 
-  // Step 5 - Price Estimator States
+  // Price Estimator States
   String _selectedTruckSize = 'Medium Truck';
   double _distanceKm = 15.0;
 
-  // Step 4 - Active Booking State
-  bool _hasActiveBooking = true;
+  // Active Booking State
+  final bool _hasActiveBooking = true;
 
   @override
   void dispose() {
@@ -59,50 +59,31 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
+      backgroundColor: const Color(0xFF070B19), // Match the dark background image
+      body: SizedBox(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: AppTheme.darkAuthGradient,
-        ),
         child: Stack(
           children: [
-            // High-resolution premium background image
+            // 1. Digital Tech Connection background artwork
             Positioned.fill(
               child: Image.asset(
-                'assets/images/auth_bg.jpg',
+                'assets/images/dashboard_bg.jpg',
                 fit: BoxFit.cover,
               ),
             ),
 
-            // Dark translucent overlay to ensure absolute readability and high-contrast
+            // 2. Subtle royal-blue animated plexus nodes floating above the background artwork
             Positioned.fill(
-              child: Container(
-                color: const Color(0xFF070B19).withOpacity(0.78),
+              child: PlexusBackgroundWidget(
+                color: const Color(0xFF2563EB).withOpacity(0.35),
               ),
             ),
 
-            // Dynamic digital Plexus Network animation background
-            const Positioned.fill(
-              child: PlexusBackgroundWidget(),
-            ),
-
-            // Ambient glowing radial spotlight
-            Positioned(
-              top: -120,
-              left: -50,
-              width: 350,
-              height: 350,
+            // 3. Smooth translucent obsidian mask so background remains visible but text is extremely readable
+            Positioned.fill(
               child: Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      AppTheme.premiumIndigo.withOpacity(0.2),
-                      AppTheme.premiumIndigo.withOpacity(0.0),
-                    ],
-                  ),
-                ),
+                color: const Color(0xFF070B19).withOpacity(0.74),
               ),
             ),
 
@@ -117,58 +98,58 @@ class _DashboardPageState extends State<DashboardPage> {
                     children: [
                       const SizedBox(height: 16),
 
-                      // 1. Header Section
+                      // Header Section (Avatar, Name, Location, Notifications)
                       _buildHeader(),
 
                       const SizedBox(height: 24),
 
-                      // 2. Main Booking Card (Most Important Focus)
+                      // Main Booking Card (Most Important Focus)
                       _buildMainBookingCard(),
 
                       const SizedBox(height: 28),
 
-                      // 4. Active Booking Section (Ongoing Move)
+                      // Active Booking Section (Ongoing Move)
                       if (_hasActiveBooking) ...[
                         _buildActiveBookingWidget(),
                         const SizedBox(height: 28),
                       ],
 
-                      // 3. Quick Service Categories
+                      // Quick Service Categories
                       _buildServiceCategories(),
 
                       const SizedBox(height: 28),
 
-                      // 5. Price Estimation Widget
+                      // Price Estimation Widget
                       _buildPriceEstimatorWidget(),
 
                       const SizedBox(height: 28),
 
-                      // 6. Promotions / Offers
+                      // Promotions / Offers
                       _buildPromotionsSection(),
 
                       const SizedBox(height: 28),
 
-                      // 7. Trust Indicators
+                      // Trust Indicators
                       _buildTrustIndicators(),
 
                       const SizedBox(height: 28),
 
-                      // 8. Recent Activity
+                      // Recent Activity
                       _buildRecentActivity(),
 
-                      const SizedBox(height: 100), // Spacing for floating Bottom Nav
+                      const SizedBox(height: 100), // Spacing for Bottom Nav
                     ],
                   ),
                 ),
               ),
             ),
 
-            // Translucent Glass Bottom Navigation
+            // Floating Frosted Bottom Navigation Nav bar
             Positioned(
               left: 20,
               right: 20,
               bottom: 20,
-              child: _buildGlassBottomNav(),
+              child: _buildBottomNavWidget(),
             ),
           ],
         ),
@@ -176,22 +157,22 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  // 1. Header Section
+  // Header Section
   Widget _buildHeader() {
     return Row(
       children: [
-        // User Profile Pic with Navigation
+        // User Profile Pic
         GestureDetector(
           onTap: () => Navigator.pushNamed(context, '/profile'),
           child: Container(
-            padding: const EdgeInsets.all(3),
+            padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: AppTheme.premiumIndigo.withOpacity(0.5), width: 1.5),
+              border: Border.all(color: const Color(0xFF3B82F6).withOpacity(0.8), width: 1.5),
             ),
             child: const CircleAvatar(
               radius: 24,
-              backgroundColor: AppTheme.premiumIndigo,
+              backgroundColor: Color(0xFF1E293B),
               child: Text(
                 'U',
                 style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
@@ -201,7 +182,7 @@ class _DashboardPageState extends State<DashboardPage> {
         ),
         const SizedBox(width: 14),
 
-        // Title and Location information
+        // Greeting and Location
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -211,9 +192,9 @@ class _DashboardPageState extends State<DashboardPage> {
                   Text(
                     '${_getGreeting()}, Uzair',
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: Colors.white, // Crisp high-contrast white text
                       fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w900,
                     ),
                   ),
                   const SizedBox(width: 4),
@@ -223,14 +204,14 @@ class _DashboardPageState extends State<DashboardPage> {
               const SizedBox(height: 4),
               Row(
                 children: [
-                  const Icon(Icons.location_on_rounded, color: AppTheme.premiumIndigo, size: 14),
+                  const Icon(Icons.location_on_rounded, color: Color(0xFF3B82F6), size: 14),
                   const SizedBox(width: 4),
-                  Text(
+                  const Text(
                     'Karachi, Pakistan',
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.55),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF93C5FD), // Sky blue subtitle
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                 ],
@@ -239,26 +220,33 @@ class _DashboardPageState extends State<DashboardPage> {
           ),
         ),
 
-        // Notifications action
+        // Notifications with red active alert dot
         Stack(
           children: [
-            IconButton(
-              icon: const Icon(Icons.notifications_outlined, color: Colors.white, size: 24),
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('No new notifications.'),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-              },
+            Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFF0E1428).withOpacity(0.8),
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white.withOpacity(0.12), width: 1.2),
+              ),
+              child: IconButton(
+                icon: const Icon(Icons.notifications_none_rounded, color: Colors.white, size: 22),
+                onPressed: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('No new notifications.'),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                },
+              ),
             ),
             Positioned(
-              right: 12,
-              top: 12,
+              right: 2,
+              top: 2,
               child: Container(
-                width: 8,
-                height: 8,
+                width: 8.5,
+                height: 8.5,
                 decoration: const BoxDecoration(
                   color: Colors.redAccent,
                   shape: BoxShape.circle,
@@ -271,22 +259,22 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  // 2. Main Booking Card (Most Important Focus)
+  // Main Booking Card
   Widget _buildMainBookingCard() {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: AppTheme.darkInputBg.withOpacity(0.7),
+        color: const Color(0xFF0E1428).withOpacity(0.85), // Frosted obsidian card background
         borderRadius: BorderRadius.circular(28),
         border: Border.all(
-          color: Colors.white.withOpacity(0.12),
+          color: Colors.white.withOpacity(0.12), // Fine glowing glass border
           width: 1.5,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.3),
-            blurRadius: 25,
-            offset: const Offset(0, 12),
+            color: const Color(0xFF2563EB).withOpacity(0.08), // Soft tech glow
+            blurRadius: 24,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
@@ -297,7 +285,7 @@ class _DashboardPageState extends State<DashboardPage> {
           const Text(
             'WHERE ARE YOU MOVING TODAY?',
             style: TextStyle(
-              color: AppTheme.premiumIndigo,
+              color: Color(0xFF3B82F6), // Vibrant high-contrast blue label
               fontSize: 11,
               fontWeight: FontWeight.w900,
               letterSpacing: 2.0,
@@ -305,7 +293,7 @@ class _DashboardPageState extends State<DashboardPage> {
           ),
           const SizedBox(height: 18),
 
-          // Pickup Field
+          // Pickup Field (solid background for absolute text readability)
           _buildCardInputField(
             controller: _pickupController,
             hint: 'Pickup Location',
@@ -323,25 +311,25 @@ class _DashboardPageState extends State<DashboardPage> {
 
           const SizedBox(height: 16),
 
-          // Move Size Dropdown Widget
+          // Move Size Dropdown
           Row(
             children: [
-              const Icon(Icons.inventory_2_outlined, color: AppTheme.premiumTextSecondary, size: 20),
+              const Icon(Icons.inventory_2_outlined, color: Color(0xFF93C5FD), size: 20),
               const SizedBox(width: 12),
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppTheme.darkInputBg,
+                    color: const Color(0xFF181F38), // Opaque field background
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppTheme.darkInputBorder, width: 1.2),
+                    border: Border.all(color: Colors.white.withOpacity(0.1), width: 1.2),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
                       value: _selectedMoveSize,
-                      dropdownColor: const Color(0xFF0F1528),
+                      dropdownColor: const Color(0xFF0E1428),
                       icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white),
-                      style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+                      style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
                       items: _moveSizes.map((size) {
                         return DropdownMenuItem<String>(
                           value: size,
@@ -367,10 +355,10 @@ class _DashboardPageState extends State<DashboardPage> {
           // Primary Book Action
           AppButton(
             text: 'Book a Move',
-            color: AppTheme.premiumIndigo,
+            color: const Color(0xFF2563EB),
             gradientColors: const [
-              AppTheme.premiumIndigo,
-              Color(0xFF4C51BF),
+              Color(0xFF2563EB),
+              Color(0xFF1D4ED8),
             ],
             onPressed: () {
               if (_pickupController.text.isEmpty || _dropoffController.text.isEmpty) {
@@ -391,17 +379,17 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  // 3. Quick Service Categories
+  // Quick Service Categories (Restored 8 categories with premium crisp styling)
   Widget _buildServiceCategories() {
     final categories = [
-      {'name': 'Residential', 'icon': Icons.home_rounded, 'color': Colors.green},
-      {'name': 'Commercial', 'icon': Icons.business_rounded, 'color': Colors.orange},
-      {'name': 'Storage', 'icon': Icons.warehouse_rounded, 'color': Colors.blue},
-      {'name': 'Logistics', 'icon': Icons.local_shipping_rounded, 'color': Colors.purple},
-      {'name': 'International', 'icon': Icons.public_rounded, 'color': Colors.indigo},
-      {'name': 'Home Services', 'icon': Icons.handyman_rounded, 'color': Colors.red},
-      {'name': 'Cashback', 'icon': Icons.wallet_giftcard_rounded, 'color': Colors.teal},
-      {'name': 'Others', 'icon': Icons.grid_view_rounded, 'color': Colors.grey},
+      {'name': 'Residential', 'icon': Icons.home_rounded, 'color': const Color(0xFF10B981)},
+      {'name': 'Commercial', 'icon': Icons.business_rounded, 'color': const Color(0xFFF59E0B)},
+      {'name': 'Storage', 'icon': Icons.warehouse_rounded, 'color': const Color(0xFF3B82F6)},
+      {'name': 'Logistics', 'icon': Icons.local_shipping_rounded, 'color': const Color(0xFF8B5CF6)},
+      {'name': 'International', 'icon': Icons.public_rounded, 'color': const Color(0xFF6366F1)},
+      {'name': 'Home Services', 'icon': Icons.handyman_rounded, 'color': const Color(0xFFEF4444)},
+      {'name': 'Cashback', 'icon': Icons.wallet_giftcard_rounded, 'color': const Color(0xFF0D9488)},
+      {'name': 'Others', 'icon': Icons.grid_view_rounded, 'color': const Color(0xFF94A3B8)},
     ];
 
     return Column(
@@ -410,15 +398,15 @@ class _DashboardPageState extends State<DashboardPage> {
         const Text(
           'SERVICE CATEGORIES',
           style: TextStyle(
-            color: AppTheme.premiumTextSecondary,
+            color: Color(0xFF3B82F6),
             fontSize: 11,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w900,
             letterSpacing: 2.0,
           ),
         ),
         const SizedBox(height: 16),
         SizedBox(
-          height: 104,
+          height: 106,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
@@ -438,9 +426,16 @@ class _DashboardPageState extends State<DashboardPage> {
                   margin: const EdgeInsets.only(right: 12),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppTheme.darkInputBg.withOpacity(0.5),
+                    color: const Color(0xFF0E1428).withOpacity(0.82),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppTheme.darkInputBorder.withOpacity(0.5), width: 1.2),
+                    border: Border.all(color: Colors.white.withOpacity(0.08), width: 1.2),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -450,7 +445,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: color.withOpacity(0.12),
-                          border: Border.all(color: color.withOpacity(0.4), width: 1),
+                          border: Border.all(color: color.withOpacity(0.3), width: 1),
                         ),
                         child: Icon(cat['icon'] as IconData, color: color, size: 22),
                       ),
@@ -461,9 +456,9 @@ class _DashboardPageState extends State<DashboardPage> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w750,
+                          color: Colors.white, // Crisp high-contrast white text
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
                     ],
@@ -477,22 +472,24 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  // 4. Active Booking Section
+  // Active Booking Section
   Widget _buildActiveBookingWidget() {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            const Color(0xFF0D9488).withOpacity(0.15),
-            AppTheme.premiumIndigo.withOpacity(0.1),
-          ],
-        ),
+        color: const Color(0xFF064E3B).withOpacity(0.65), // Beautiful green translucent glass
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: const Color(0xFF0D9488).withOpacity(0.3),
+          color: const Color(0xFF059669).withOpacity(0.3),
           width: 1.5,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -507,7 +504,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   Text(
                     'Movers are on the way'.toUpperCase(),
                     style: const TextStyle(
-                      color: Color(0xFF0D9488),
+                      color: Color(0xFF34D399), // Emerald green highlight text
                       fontSize: 11,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 1.5,
@@ -518,12 +515,12 @@ class _DashboardPageState extends State<DashboardPage> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0D9488).withOpacity(0.12),
+                  color: const Color(0xFF059669).withOpacity(0.2),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Text(
                   'ETA: 12 MINS',
-                  style: TextStyle(color: Color(0xFF0D9488), fontSize: 10, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: Color(0xFF34D399), fontSize: 10, fontWeight: FontWeight.bold),
                 ),
               ),
             ],
@@ -537,12 +534,12 @@ class _DashboardPageState extends State<DashboardPage> {
                   children: [
                     const Text(
                       'Booking ID: #NM-9824',
-                      style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900),
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    const Text(
                       'Mover: Alex Carter • Toyota Dyna Hino',
-                      style: TextStyle(color: Colors.white.withOpacity(0.55), fontSize: 12, fontWeight: FontWeight.w500),
+                      style: TextStyle(color: Color(0xFF93C5FD), fontSize: 12.5, fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
@@ -565,7 +562,8 @@ class _DashboardPageState extends State<DashboardPage> {
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                  elevation: 2,
+                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
                 ),
               ),
             ],
@@ -575,14 +573,21 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  // 5. Price Estimation Widget
+  // Price Estimation Widget
   Widget _buildPriceEstimatorWidget() {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: AppTheme.darkInputBg.withOpacity(0.5),
+        color: const Color(0xFF0E1428).withOpacity(0.85),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppTheme.darkInputBorder, width: 1.2),
+        border: Border.all(color: Colors.white.withOpacity(0.12), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF2563EB).withOpacity(0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -590,9 +595,9 @@ class _DashboardPageState extends State<DashboardPage> {
           const Text(
             'PRICE ESTIMATOR',
             style: TextStyle(
-              color: AppTheme.premiumTextSecondary,
+              color: Color(0xFF3B82F6),
               fontSize: 11,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w900,
               letterSpacing: 2.0,
             ),
           ),
@@ -601,22 +606,22 @@ class _DashboardPageState extends State<DashboardPage> {
           // Select Truck Size
           const Text(
             'Select Truck Size',
-            style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold),
+            style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             decoration: BoxDecoration(
-              color: AppTheme.darkInputBg,
+              color: const Color(0xFF181F38),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppTheme.darkInputBorder, width: 1.2),
+              border: Border.all(color: Colors.white.withOpacity(0.1), width: 1.2),
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 value: _selectedTruckSize,
-                dropdownColor: const Color(0xFF0F1528),
+                dropdownColor: const Color(0xFF0E1428),
                 icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white),
-                style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+                style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
                 isExpanded: true,
                 items: ['Small Van', 'Medium Truck', 'Large Container'].map((truck) {
                   return DropdownMenuItem<String>(
@@ -643,20 +648,20 @@ class _DashboardPageState extends State<DashboardPage> {
             children: [
               const Text(
                 'Distance (km)',
-                style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold),
+                style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900),
               ),
               Text(
                 '${_distanceKm.round()} km',
-                style: const TextStyle(color: AppTheme.premiumIndigo, fontSize: 13, fontWeight: FontWeight.w800),
+                style: const TextStyle(color: Color(0xFF3B82F6), fontSize: 13, fontWeight: FontWeight.w900),
               ),
             ],
           ),
           SliderTheme(
             data: SliderTheme.of(context).copyWith(
-              activeTrackColor: AppTheme.premiumIndigo,
-              inactiveTrackColor: AppTheme.darkInputBorder,
-              thumbColor: Colors.white,
-              overlayColor: AppTheme.premiumIndigo.withOpacity(0.12),
+              activeTrackColor: const Color(0xFF3B82F6),
+              inactiveTrackColor: Colors.white.withOpacity(0.1),
+              thumbColor: const Color(0xFF3B82F6),
+              overlayColor: const Color(0xFF3B82F6).withOpacity(0.12),
               trackHeight: 4,
             ),
             child: Slider(
@@ -673,13 +678,13 @@ class _DashboardPageState extends State<DashboardPage> {
 
           const SizedBox(height: 16),
 
-          // Real-time calculated price row
+          // Real-time price calculation row
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text(
                 'Estimated Price',
-                style: TextStyle(color: AppTheme.premiumTextSecondary, fontSize: 13, fontWeight: FontWeight.w600),
+                style: TextStyle(color: Color(0xFF93C5FD), fontSize: 13, fontWeight: FontWeight.bold),
               ),
               Text(
                 '\$${_calculateEstimate().toStringAsFixed(2)}',
@@ -692,16 +697,16 @@ class _DashboardPageState extends State<DashboardPage> {
 
           AppButton(
             text: 'Get Instant Quote',
-            color: AppTheme.premiumIndigo,
+            color: const Color(0xFF2563EB),
             gradientColors: const [
-              AppTheme.premiumIndigo,
-              Color(0xFF4C51BF),
+              Color(0xFF2563EB),
+              Color(0xFF1D4ED8),
             ],
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text('Calculated estimate for $_selectedTruckSize: \$${_calculateEstimate().toStringAsFixed(2)}'),
-                  backgroundColor: AppTheme.premiumIndigo,
+                  backgroundColor: const Color(0xFF2563EB),
                   behavior: SnackBarBehavior.floating,
                 ),
               );
@@ -712,13 +717,13 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  // 6. Promotions / Offers
+  // Promotions / Offers
   Widget _buildPromotionsSection() {
     final promos = [
       {
         'title': '20% Off First Move',
         'desc': 'Use code WELCOME20 at checkout.',
-        'gradient': [const Color(0xFF6D28D9), const Color(0xFF8B5CF6)]
+        'gradient': [const Color(0xFF1E3A8A), const Color(0xFF3B82F6)]
       },
       {
         'title': 'Weekend Discount',
@@ -727,8 +732,8 @@ class _DashboardPageState extends State<DashboardPage> {
       },
       {
         'title': 'Referral Rewards',
-        'desc': 'Earn \$50 for each successfully referred friend.',
-        'gradient': [const Color(0xFFBE185D), const Color(0xFFEC4899)]
+        'desc': 'Earn \$50 for each referred friend.',
+        'gradient': [const Color(0xFF831843), const Color(0xFFDB2777)]
       },
     ];
 
@@ -738,9 +743,9 @@ class _DashboardPageState extends State<DashboardPage> {
         const Text(
           'PROMOTIONS & OFFERS',
           style: TextStyle(
-            color: AppTheme.premiumTextSecondary,
+            color: Color(0xFF3B82F6),
             fontSize: 11,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w900,
             letterSpacing: 2.0,
           ),
         ),
@@ -768,7 +773,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: gradient[0].withOpacity(0.3),
+                      color: gradient[0].withOpacity(0.2),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -783,12 +788,12 @@ class _DashboardPageState extends State<DashboardPage> {
                         children: [
                           Text(
                             promo['title'] as String,
-                            style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800),
+                            style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             promo['desc'] as String,
-                            style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 11, fontWeight: FontWeight.w500),
+                            style: TextStyle(color: Colors.white.withOpacity(0.9), fontSize: 11, fontWeight: FontWeight.bold),
                           ),
                         ],
                       ),
@@ -805,21 +810,28 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  // 7. Trust Indicators
+  // Trust Indicators
   Widget _buildTrustIndicators() {
     final trustItems = [
-      {'label': 'Verified Movers', 'icon': Icons.verified_user_outlined},
-      {'label': 'Insurance Protection', 'icon': Icons.security_outlined},
-      {'label': 'Real-Time Tracking', 'icon': Icons.map_outlined},
-      {'label': 'Secure Payments', 'icon': Icons.credit_card_outlined},
+      {'label': 'Verified Movers'},
+      {'label': 'Insurance Protection'},
+      {'label': 'Real-Time Tracking'},
+      {'label': 'Secure Payments'},
     ];
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
       decoration: BoxDecoration(
-        color: AppTheme.darkInputBg.withOpacity(0.3),
+        color: const Color(0xFF0E1428).withOpacity(0.82),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppTheme.darkInputBorder.withOpacity(0.4), width: 1.2),
+        border: Border.all(color: Colors.white.withOpacity(0.12), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 12,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -829,9 +841,9 @@ class _DashboardPageState extends State<DashboardPage> {
             child: Text(
               'TRUST & CREDIBILITY',
               style: TextStyle(
-                color: AppTheme.premiumTextSecondary,
+                color: Color(0xFF3B82F6),
                 fontSize: 10,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w900,
                 letterSpacing: 1.5,
               ),
             ),
@@ -852,13 +864,13 @@ class _DashboardPageState extends State<DashboardPage> {
               return Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: AppTheme.darkInputBg.withOpacity(0.45),
+                  color: const Color(0xFF181F38),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.darkInputBorder.withOpacity(0.3), width: 1),
+                  border: Border.all(color: Colors.white.withOpacity(0.08), width: 1),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.check_circle_outline_rounded, color: Color(0xFF0D9488), size: 16),
+                    const Icon(Icons.check_circle_outline_rounded, color: Color(0xFF10B981), size: 16),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -866,7 +878,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 11,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w900,
                         ),
                       ),
                     ),
@@ -880,7 +892,7 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  // 8. Recent Activity
+  // Recent Activity
   Widget _buildRecentActivity() {
     final activities = [
       {'title': 'Office Moving', 'status': 'Completed', 'date': '12 May 2026', 'icon': Icons.business_outlined},
@@ -894,9 +906,9 @@ class _DashboardPageState extends State<DashboardPage> {
         const Text(
           'RECENT ACTIVITY',
           style: TextStyle(
-            color: AppTheme.premiumTextSecondary,
+            color: Color(0xFF3B82F6),
             fontSize: 11,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w900,
             letterSpacing: 2.0,
           ),
         ),
@@ -912,19 +924,26 @@ class _DashboardPageState extends State<DashboardPage> {
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppTheme.darkInputBg.withOpacity(0.4),
+                color: const Color(0xFF0E1428).withOpacity(0.82),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppTheme.darkInputBorder.withOpacity(0.3), width: 1),
+                border: Border.all(color: Colors.white.withOpacity(0.08), width: 1.2),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.1),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
               child: Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: AppTheme.premiumIndigo.withOpacity(0.12),
+                      color: const Color(0xFF3B82F6).withOpacity(0.12),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(act['icon'] as IconData, color: AppTheme.premiumIndigo, size: 20),
+                    child: Icon(act['icon'] as IconData, color: const Color(0xFF3B82F6), size: 20),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -938,7 +957,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         const SizedBox(height: 4),
                         Text(
                           act['date'] as String,
-                          style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 11, fontWeight: FontWeight.w500),
+                          style: const TextStyle(color: Color(0xFF93C5FD), fontSize: 11, fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),
@@ -947,15 +966,15 @@ class _DashboardPageState extends State<DashboardPage> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0F1528),
+                      color: const Color(0xFF181F38),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
                       act['status'] as String,
                       style: const TextStyle(
-                        color: AppTheme.premiumTextSecondary,
+                        color: Color(0xFF3B82F6),
                         fontSize: 11,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w900,
                       ),
                     ),
                   ),
@@ -968,13 +987,13 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  // Floating Glass Bottom Bar
-  Widget _buildGlassBottomNav() {
+  // Floating Frosted Bottom Navigation widget
+  Widget _buildBottomNavWidget() {
     return Container(
       height: 76,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF0B1020).withOpacity(0.85),
+        color: const Color(0xFF0B1020).withOpacity(0.92),
         borderRadius: BorderRadius.circular(28),
         border: Border.all(
           color: Colors.white.withOpacity(0.1),
@@ -1020,16 +1039,16 @@ class _DashboardPageState extends State<DashboardPage> {
           children: [
             Icon(
               icon,
-              color: isActive ? AppTheme.premiumIndigo : Colors.white.withOpacity(0.45),
+              color: isActive ? const Color(0xFF3B82F6) : Colors.white.withOpacity(0.4),
               size: 24,
             ),
             const SizedBox(height: 5),
             Text(
               label,
               style: TextStyle(
-                color: isActive ? Colors.white : Colors.white.withOpacity(0.45),
+                color: isActive ? const Color(0xFF3B82F6) : Colors.white.withOpacity(0.4),
                 fontSize: 11,
-                fontWeight: isActive ? FontWeight.w900 : FontWeight.w500,
+                fontWeight: isActive ? FontWeight.w900 : FontWeight.bold,
               ),
             ),
           ],
@@ -1045,25 +1064,25 @@ class _DashboardPageState extends State<DashboardPage> {
   }) {
     return Row(
       children: [
-        Icon(icon, color: AppTheme.premiumTextSecondary, size: 20),
+        Icon(icon, color: const Color(0xFF3B82F6), size: 20),
         const SizedBox(width: 12),
         Expanded(
           child: TextField(
             controller: controller,
-            style: const TextStyle(color: Colors.white, fontSize: 14),
+            style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
             decoration: InputDecoration(
               hintText: hint,
-              hintStyle: TextStyle(color: Colors.white.withOpacity(0.35), fontSize: 14),
+              hintStyle: TextStyle(color: Colors.white.withOpacity(0.36), fontSize: 14, fontWeight: FontWeight.normal),
               filled: true,
-              fillColor: AppTheme.darkInputBg,
+              fillColor: const Color(0xFF181F38), // High contrast field background
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppTheme.darkInputBorder, width: 1.2),
+                borderSide: BorderSide(color: Colors.white.withOpacity(0.08), width: 1.2),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppTheme.darkInputFocusedBorder, width: 1.5),
+                borderSide: const BorderSide(color: Color(0xFF3B82F6), width: 1.5),
               ),
             ),
           ),

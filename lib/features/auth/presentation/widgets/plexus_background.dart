@@ -2,7 +2,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 class PlexusBackgroundWidget extends StatefulWidget {
-  const PlexusBackgroundWidget({super.key});
+  final Color color;
+  const PlexusBackgroundWidget({
+    super.key,
+    this.color = const Color(0xFF00ADEF),
+  });
 
   @override
   State<PlexusBackgroundWidget> createState() => _PlexusBackgroundWidgetState();
@@ -102,6 +106,7 @@ class _PlexusBackgroundWidgetState extends State<PlexusBackgroundWidget>
           painter: PlexusPainter(
             nodes: _nodes,
             maxDistance: _maxDistance,
+            color: widget.color,
           ),
         );
       },
@@ -124,25 +129,26 @@ class PlexusNode {
 class PlexusPainter extends CustomPainter {
   final List<PlexusNode> nodes;
   final double maxDistance;
+  final Color color;
 
   PlexusPainter({
     required this.nodes,
     required this.maxDistance,
+    required this.color,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Light bright glowing cyan paint for nodes and lines
     final linePaint = Paint()
       ..strokeWidth = 0.8
       ..style = PaintingStyle.stroke;
 
     final nodePaint = Paint()
-      ..color = const Color(0xFF00ADEF).withOpacity(0.38)
+      ..color = color.withOpacity(0.38)
       ..style = PaintingStyle.fill;
 
     final nodeGlowPaint = Paint()
-      ..color = const Color(0xFF00ADEF).withOpacity(0.06)
+      ..color = color.withOpacity(0.06)
       ..style = PaintingStyle.fill;
 
     // Draw connection lines first so nodes sit beautifully on top
@@ -154,7 +160,7 @@ class PlexusPainter extends CustomPainter {
           // Closer nodes get a stronger connection line, simulating digital shine
           final double opacity = (1.0 - (distance / maxDistance)) * 0.12;
           
-          linePaint.color = const Color(0xFF00ADEF).withOpacity(opacity);
+          linePaint.color = color.withOpacity(opacity);
           canvas.drawLine(nodes[i].position, nodes[j].position, linePaint);
         }
       }
