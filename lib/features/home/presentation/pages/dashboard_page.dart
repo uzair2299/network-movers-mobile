@@ -367,6 +367,20 @@ class _DashboardPageState extends State<DashboardPage> {
               Navigator.pushNamed(context, '/residential-booking');
             },
           ),
+          const SizedBox(height: 12),
+          // Interactive Map Booking Button
+          AppButton(
+            text: 'Book Now (Interactive Map)',
+            color: const Color(0xFF10B981),
+            gradientColors: const [
+              Color(0xFF10B981),
+              Color(0xFF059669),
+            ],
+            icon: Icons.map_rounded,
+            onPressed: () {
+              Navigator.pushNamed(context, '/map');
+            },
+          ),
         ],
       ),
     );

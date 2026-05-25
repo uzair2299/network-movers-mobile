@@ -12,6 +12,7 @@ import '../features/profile/presentation/pages/saved_addresses_page.dart';
 import '../features/profile/presentation/pages/bookings_history_page.dart';
 import '../features/chat/presentation/pages/chat_page.dart';
 import '../features/home/presentation/pages/notifications_page.dart';
+import '../map_screen.dart';
 
 class AppRouter {
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
@@ -42,6 +43,8 @@ class AppRouter {
         return MaterialPageRoute(builder: (_) => const ChatPage());
       case '/notifications':
         return MaterialPageRoute(builder: (_) => const NotificationsPage());
+      case '/map':
+        return MaterialPageRoute(builder: (_) => const MapScreen());
       default:
         return MaterialPageRoute(
           builder: (_) => Scaffold(
