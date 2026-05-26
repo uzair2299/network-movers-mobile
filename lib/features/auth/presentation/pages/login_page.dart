@@ -3,6 +3,8 @@ import 'package:network_mover/app/app_theme.dart';
 import 'package:network_mover/core/widgets/app_button.dart';
 import 'package:network_mover/features/auth/presentation/widgets/premium_logo_painter.dart';
 import 'package:network_mover/features/auth/presentation/widgets/premium_loader.dart';
+import 'package:network_mover/features/auth/data/datasource/auth_remote_datasource.dart';
+import 'package:network_mover/features/auth/data/datasource/auth_local_datasource.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -12,12 +14,16 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final _emailController = TextEditingController(text: 'canandoe@gmail.c');
-  final _passwordController = TextEditingController(text: 'password123');
+  final _emailController = TextEditingController(text: 'admin');
+  final _passwordController = TextEditingController(text: 'adminpassword');
   bool _obscurePassword = true;
   bool _rememberMe = true;
-  bool _showError = false; // Simulated password error to match the screenshot error state
+  bool _showError = false; 
+  String _errorMessage = 'Your password is incorrect.';
   bool _isLoading = false;
+
+  final _remoteDataSource = AuthRemoteDataSource();
+  final _localDataSource = AuthLocalDataSource();
 
   @override
   void dispose() {
@@ -32,23 +38,30 @@ class _LoginPageState extends State<LoginPage> {
       _showError = false;
     });
 
-    // Simulate standard server authentication response time
-    await Future.delayed(const Duration(milliseconds: 1600));
+    try {
+      final responseDto = await _remoteDataSource.login(
+        _emailController.text,
+        _passwordController.text,
+      );
 
-    if (!mounted) return;
+      // Store the auth token for further API calls
+      await _localDataSource.saveToken(responseDto.token);
 
-    // If the password matches a dummy check, navigate. Otherwise, show simulation error
-    if (_passwordController.text.length < 6) {
-      setState(() {
-        _showError = true;
-        _isLoading = false;
-      });
-    } else {
+      if (!mounted) return;
+
       setState(() {
         _showError = false;
         _isLoading = false;
       });
+
       Navigator.pushReplacementNamed(context, '/dashboard');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = e.toString().replaceAll('Exception: ', '');
+        _showError = true;
+        _isLoading = false;
+      });
     }
   }
 
@@ -197,13 +210,15 @@ class _LoginPageState extends State<LoginPage> {
                       // Error message if simulated login fails
                       if (_showError) ...[
                         const SizedBox(height: 10),
-                        const Row(
+                        Row(
                           children: [
-                            Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 16),
-                            SizedBox(width: 6),
-                            Text(
-                              'Your password is incorrect.',
-                              style: TextStyle(color: Colors.redAccent, fontSize: 12, fontWeight: FontWeight.w500),
+                            const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 16),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                _errorMessage,
+                                style: const TextStyle(color: Colors.redAccent, fontSize: 12, fontWeight: FontWeight.w500),
+                              ),
                             ),
                           ],
                         ),
