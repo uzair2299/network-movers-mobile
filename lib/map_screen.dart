@@ -32,9 +32,16 @@ class _MapScreenState extends State<MapScreen> {
   // Current wizard step: 1 = Pickup, 2 = Destination, 3 = Confirmation
   int _currentStep = 1;
 
+  // Scheduling variables
+  String _selectedScheduleOption = 'instant'; // 'instant' or 'scheduled'
+  String _selectedDateText = 'Tomorrow';
+  String _selectedHourText = '10';
+  String _selectedMinuteText = '00';
+
   // Search variables
   final _searchController = TextEditingController();
   List<dynamic> _autocompleteResults = [];
+  bool _argsChecked = false;
 
   // Map markers and polylines
   Set<Marker> _markers = {};
@@ -170,6 +177,23 @@ class _MapScreenState extends State<MapScreen> {
   void initState() {
     super.initState();
     _checkLocationPermission();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_argsChecked) {
+      _argsChecked = true;
+      final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+      if (args != null && args.containsKey('prefilledDropoff')) {
+        final prefilled = args['prefilledDropoff'] as String;
+        setState(() {
+          _currentStep = 2; // Jump directly to Destination step
+        });
+        _searchController.text = prefilled;
+        _searchAutocomplete(prefilled);
+      }
+    }
   }
 
   // Request location permissions
@@ -316,7 +340,6 @@ class _MapScreenState extends State<MapScreen> {
     });
   }
 
-  // Reverse Geocoding API helper
   Future<String> _reverseGeocode(LatLng position) async {
     final url = 'https://maps.googleapis.com/maps/api/geocode/json?latlng=${position.latitude},${position.longitude}&key=$_googleApiKey';
     try {
@@ -329,8 +352,31 @@ class _MapScreenState extends State<MapScreen> {
       }
     } catch (_) {}
 
-    // Fallback if network or API error occurs
-    return 'Pin Spot (${position.latitude.toStringAsFixed(4)}, ${position.longitude.toStringAsFixed(4)})';
+    // Fallback: Find the closest local preset location to give a human readable location instead of coords
+    double minDistance = double.infinity;
+    Map<String, dynamic> closestPreset = _localPresets[0];
+
+    for (final preset in _localPresets) {
+      final double lat1 = position.latitude;
+      final double lon1 = position.longitude;
+      final double lat2 = preset['lat'] as double;
+      final double lon2 = preset['lng'] as double;
+      
+      final double dist = Geolocator.distanceBetween(lat1, lon1, lat2, lon2);
+      if (dist < minDistance) {
+        minDistance = dist;
+        closestPreset = preset;
+      }
+    }
+
+    final double distanceKm = minDistance / 1000.0;
+    if (distanceKm < 0.5) {
+      return closestPreset['name'] as String;
+    } else {
+      // Return a human readable address description based on the closest landmark/area
+      final String presetName = closestPreset['name'].toString().split(',')[0];
+      return 'Near $presetName (~${distanceKm.toStringAsFixed(1)} km away)';
+    }
   }
 
   // Google Places Autocomplete API search
@@ -432,6 +478,13 @@ class _MapScreenState extends State<MapScreen> {
         CameraPosition(target: selectedLatLng, zoom: 15),
       ),
     );
+
+    // Auto-advance to next step to reduce friction and allow fast actions
+    Future.delayed(const Duration(milliseconds: 600), () {
+      if (mounted) {
+        _nextStep();
+      }
+    });
   }
 
   // Fetch actual routes and stats (Step 3: Route Confirmation)
@@ -611,112 +664,246 @@ class _MapScreenState extends State<MapScreen> {
     _mapController?.animateCamera(CameraUpdate.newLatLngBounds(bounds, 70));
   }
 
-  // Booking details confirmation dialogue
-  void _showBookingSuccessfulDialog() {
-    // Dynamic price calculation
-    double baseFare = 30.0;
-    double costPerKm = 2.5;
-    double calculatedPrice = baseFare + (costPerKm * _distanceKm);
+  void _showDateTimePickerBottomSheet() {
+    final List<String> dateOptions = ['Today', 'Tomorrow', 'In 2 days', 'In 3 days', 'In 4 days', 'In 5 days', 'In 6 days'];
+    final List<String> hourOptions = List.generate(24, (i) => i.toString().padLeft(2, '0'));
+    final List<String> minuteOptions = ['00', '15', '30', '45'];
 
-    showDialog(
+    // Find current indices
+    int initialDateIndex = dateOptions.indexOf(_selectedDateText).clamp(0, dateOptions.length - 1);
+    int initialHourIndex = hourOptions.indexOf(_selectedHourText).clamp(0, hourOptions.length - 1);
+    int initialMinuteIndex = minuteOptions.indexOf(_selectedMinuteText).clamp(0, minuteOptions.length - 1);
+
+    String localDateText = _selectedDateText;
+    String localHourText = _selectedHourText;
+    String localMinuteText = _selectedMinuteText;
+
+    showModalBottomSheet(
       context: context,
-      barrierDismissible: false,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
       builder: (context) {
-        return Dialog(
-          backgroundColor: const Color(0xFF0E1428),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Checkmark success banner
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withOpacity(0.12),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xFF10B981).withOpacity(0.3), width: 1.5),
-                  ),
-                  child: const Icon(
-                    Icons.check_circle_outline_rounded,
-                    color: Color(0xFF10B981),
-                    size: 48,
-                  ),
+        return StatefulBuilder(
+          builder: (context, setBottomSheetState) {
+            return Container(
+              padding: const EdgeInsets.all(24),
+              decoration: const BoxDecoration(
+                color: Color(0xFF0E1428),
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(32),
+                  topRight: Radius.circular(32),
                 ),
-                const SizedBox(height: 20),
-                const Text(
-                  'BOOKING SUCCESSFUL',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.5,
-                  ),
+                border: Border(
+                  top: BorderSide(color: Colors.white10, width: 1.5),
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  'Your movers are booked! The exact coordinates and road routing values have been logged successfully.',
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.7),
-                    fontSize: 12.5,
-                    height: 1.5,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 20),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF181F38),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Title and Close Button
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      _buildSummaryField('Pickup Address', _pickupAddress),
-                      const SizedBox(height: 8),
-                      _buildSummaryField('Drop-off Address', _dropoffAddress),
-                      const SizedBox(height: 8),
-                      _buildSummaryField('Total Distance', '${_distanceKm.toStringAsFixed(1)} Km (${_distanceMiles.toStringAsFixed(1)} Miles)'),
-                      const SizedBox(height: 8),
-                      _buildSummaryField('Duration', '$_durationMinutes Mins'),
-                      const SizedBox(height: 8),
-                      _buildSummaryField('Estimated Price', '\$${calculatedPrice.toStringAsFixed(2)}'),
+                      const Text(
+                        'Date and time',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () => Navigator.pop(context),
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.08),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.close_rounded, color: Colors.white70, size: 20),
+                        ),
+                      ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 24),
-                AppButton(
-                  text: 'Go to Dashboard',
-                  color: const Color(0xFF2563EB),
-                  onPressed: () {
-                    Navigator.pop(context); // Close dialog
-                    Navigator.pop(context); // Pop MapScreen
-                  },
-                ),
-              ],
-            ),
-          ),
+                  const SizedBox(height: 24),
+
+                  // Horizontal line separators inside selectors
+                  SizedBox(
+                    height: 160,
+                    child: Stack(
+                      children: [
+                        // Center Highlight Bars
+                        Center(
+                          child: Container(
+                            height: 44,
+                            decoration: BoxDecoration(
+                              border: Border.symmetric(
+                                horizontal: BorderSide(
+                                  color: Colors.white.withOpacity(0.12),
+                                  width: 1.2,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        Row(
+                          children: [
+                            // Date Column Selector
+                            Expanded(
+                              flex: 3,
+                              child: ListWheelScrollView.useDelegate(
+                                itemExtent: 40,
+                                diameterRatio: 1.2,
+                                physics: const FixedExtentScrollPhysics(),
+                                controller: FixedExtentScrollController(initialItem: initialDateIndex),
+                                onSelectedItemChanged: (index) {
+                                  setBottomSheetState(() {
+                                    localDateText = dateOptions[index];
+                                  });
+                                },
+                                childDelegate: ListWheelChildBuilderDelegate(
+                                  childCount: dateOptions.length,
+                                  builder: (context, index) {
+                                    final isSelected = localDateText == dateOptions[index];
+                                    return Center(
+                                      child: Text(
+                                        dateOptions[index],
+                                        style: TextStyle(
+                                          color: isSelected ? Colors.white : Colors.white38,
+                                          fontSize: 15,
+                                          fontWeight: isSelected ? FontWeight.w900 : FontWeight.bold,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+
+                            // Hour Column Selector
+                            Expanded(
+                              flex: 2,
+                              child: ListWheelScrollView.useDelegate(
+                                itemExtent: 40,
+                                diameterRatio: 1.2,
+                                physics: const FixedExtentScrollPhysics(),
+                                controller: FixedExtentScrollController(initialItem: initialHourIndex),
+                                onSelectedItemChanged: (index) {
+                                  setBottomSheetState(() {
+                                    localHourText = hourOptions[index];
+                                  });
+                                },
+                                childDelegate: ListWheelChildBuilderDelegate(
+                                  childCount: hourOptions.length,
+                                  builder: (context, index) {
+                                    final isSelected = localHourText == hourOptions[index];
+                                    return Center(
+                                      child: Text(
+                                        hourOptions[index],
+                                        style: TextStyle(
+                                          color: isSelected ? Colors.white : Colors.white38,
+                                          fontSize: 15,
+                                          fontWeight: isSelected ? FontWeight.w900 : FontWeight.bold,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+
+                            // Minute Column Selector
+                            Expanded(
+                              flex: 2,
+                              child: ListWheelScrollView.useDelegate(
+                                itemExtent: 40,
+                                diameterRatio: 1.2,
+                                physics: const FixedExtentScrollPhysics(),
+                                controller: FixedExtentScrollController(initialItem: initialMinuteIndex),
+                                onSelectedItemChanged: (index) {
+                                  setBottomSheetState(() {
+                                    localMinuteText = minuteOptions[index];
+                                  });
+                                },
+                                childDelegate: ListWheelChildBuilderDelegate(
+                                  childCount: minuteOptions.length,
+                                  builder: (context, index) {
+                                    final isSelected = localMinuteText == minuteOptions[index];
+                                    return Center(
+                                      child: Text(
+                                        minuteOptions[index],
+                                        style: TextStyle(
+                                          color: isSelected ? Colors.white : Colors.white38,
+                                          fontSize: 15,
+                                          fontWeight: isSelected ? FontWeight.w900 : FontWeight.bold,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Info message card with truck icon
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.04),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.white.withOpacity(0.06)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.local_shipping_rounded, color: Color(0xFF3B82F6), size: 20),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'The truck will arrive on ${localDateText.toLowerCase()}, by $localHourText:$localMinuteText',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Next Button
+                  AppButton(
+                    text: 'Next',
+                    color: const Color(0xFFEF4444),
+                    gradientColors: const [
+                      Color(0xFFFF4E2B),
+                      Color(0xFFEF4444),
+                    ],
+                    onPressed: () {
+                      setState(() {
+                        _selectedScheduleOption = 'scheduled';
+                        _selectedDateText = localDateText;
+                        _selectedHourText = localHourText;
+                        _selectedMinuteText = localMinuteText;
+                      });
+                      Navigator.pop(context);
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                ],
+              ),
+            );
+          },
         );
       },
-    );
-  }
-
-  Widget _buildSummaryField(String label, String val) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('$label: ', style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 11, fontWeight: FontWeight.bold)),
-        Expanded(
-          child: Text(
-            val,
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
-            textAlign: TextAlign.right,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
     );
   }
 
@@ -858,6 +1045,16 @@ class _MapScreenState extends State<MapScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xFF0E1428),
         iconTheme: const IconThemeData(color: Colors.white),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            if (_currentStep > 1) {
+              _prevStep();
+            } else {
+              Navigator.pop(context);
+            }
+          },
+        ),
         title: Text(
           _currentStep == 1
               ? 'Pickup Location'
@@ -945,28 +1142,7 @@ class _MapScreenState extends State<MapScreen> {
             right: 16,
             child: Column(
               children: [
-                // Step Progress Indicator
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0E1428).withOpacity(0.92),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white.withOpacity(0.1), width: 1.2),
-                    boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 10)],
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _buildStepProgressItem(1, 'Pickup', _currentStep >= 1),
-                      _buildStepLine(_currentStep >= 2),
-                      _buildStepProgressItem(2, 'Drop-off', _currentStep >= 2),
-                      _buildStepLine(_currentStep >= 3),
-                      _buildStepProgressItem(3, 'Confirm', _currentStep >= 3),
-                    ],
-                  ),
-                ),
 
-                const SizedBox(height: 12),
 
                 // Search Panel (Only visible during placement steps 1 & 2)
                 if (_currentStep < 3)
@@ -1126,54 +1302,142 @@ class _MapScreenState extends State<MapScreen> {
                   child: Column(
                     children: [
                       if (_currentStep == 3) ...[
-                        // Route Details & visual map preview text: Pickup ●───────● Destination
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text(
-                              'ROUTE DETAILS',
-                              style: TextStyle(color: Color(0xFF3B82F6), fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.5),
+                              'ROUTE DISTANCE',
+                              style: TextStyle(color: Color(0xFF3B82F6), fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.5),
                             ),
                             Text(
-                              '${_distanceKm.toStringAsFixed(1)} KM',
-                              style: const TextStyle(color: Color(0xFF34D399), fontSize: 11, fontWeight: FontWeight.bold),
+                              '${_distanceKm.toStringAsFixed(1)} KM (${_distanceMiles.toStringAsFixed(1)} Miles)',
+                              style: const TextStyle(color: Color(0xFF34D399), fontSize: 13, fontWeight: FontWeight.bold),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 16),
+                        const Divider(color: Colors.white10, height: 1),
+                        const SizedBox(height: 14),
 
-                        // Route timeline bar
-                        Row(
-                          children: [
-                            const Text('Pickup', style: TextStyle(color: Color(0xFF10B981), fontSize: 12, fontWeight: FontWeight.bold)),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Row(
-                                children: [
-                                  Container(width: 6, height: 6, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF10B981))),
-                                  Expanded(child: Container(height: 1.5, color: Colors.white24)),
-                                  Container(width: 6, height: 6, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFEF4444))),
-                                ],
+                        // Same day vs scheduled booking option selection
+                        GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              _selectedScheduleOption = 'instant';
+                            });
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            decoration: BoxDecoration(
+                              color: _selectedScheduleOption == 'instant'
+                                  ? const Color(0xFF2563EB).withOpacity(0.12)
+                                  : const Color(0xFF181F38).withOpacity(0.5),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: _selectedScheduleOption == 'instant'
+                                    ? const Color(0xFF2563EB)
+                                    : Colors.white.withOpacity(0.06),
+                                width: 1.5,
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            const Text('Destination', style: TextStyle(color: Color(0xFFEF4444), fontSize: 12, fontWeight: FontWeight.bold)),
-                          ],
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'Instant Move (Same Day)',
+                                        style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'Our truck will arrive at your pickup location shortly',
+                                        style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 10.5),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Container(
+                                  width: 20,
+                                  height: 20,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: _selectedScheduleOption == 'instant' ? const Color(0xFFEF4444) : Colors.transparent,
+                                    border: Border.all(
+                                      color: _selectedScheduleOption == 'instant' ? const Color(0xFFEF4444) : Colors.white30,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: _selectedScheduleOption == 'instant'
+                                      ? const Icon(Icons.check, color: Colors.white, size: 12)
+                                      : null,
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        const SizedBox(height: 12),
-
-                        // Info metrics box
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: [
-                            _buildStatValue('Distance', '${_distanceKm.toStringAsFixed(1)} KM'),
-                            Container(width: 1, height: 28, color: Colors.white10),
-                            _buildStatValue('In Miles', '${_distanceMiles.toStringAsFixed(1)} Miles'),
-                            Container(width: 1, height: 28, color: Colors.white10),
-                            _buildStatValue('Duration', '$_durationMinutes Mins'),
-                          ],
+                        const SizedBox(height: 10),
+                        GestureDetector(
+                          onTap: () {
+                            _showDateTimePickerBottomSheet();
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            decoration: BoxDecoration(
+                              color: _selectedScheduleOption == 'scheduled'
+                                  ? const Color(0xFF2563EB).withOpacity(0.12)
+                                  : const Color(0xFF181F38).withOpacity(0.5),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: _selectedScheduleOption == 'scheduled'
+                                    ? const Color(0xFF2563EB)
+                                    : Colors.white.withOpacity(0.06),
+                                width: 1.5,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        _selectedScheduleOption == 'scheduled'
+                                            ? 'Scheduled: $_selectedDateText, $_selectedHourText:$_selectedMinuteText'
+                                            : 'Order for a specific time',
+                                        style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        _selectedScheduleOption == 'scheduled'
+                                            ? 'Tap to reschedule date and time slot'
+                                            : 'Schedule a delivery slot for tomorrow or later',
+                                        style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 10.5),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Container(
+                                  width: 20,
+                                  height: 20,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: _selectedScheduleOption == 'scheduled' ? const Color(0xFFEF4444) : Colors.transparent,
+                                    border: Border.all(
+                                      color: _selectedScheduleOption == 'scheduled' ? const Color(0xFFEF4444) : Colors.white30,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: _selectedScheduleOption == 'scheduled'
+                                      ? const Icon(Icons.check, color: Colors.white, size: 12)
+                                      : null,
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        const Divider(color: Colors.white10, height: 28),
+                        const SizedBox(height: 16),
                       ] else ...[
                         // Address display summary card (Steps 1 & 2)
                         Row(
@@ -1198,37 +1462,34 @@ class _MapScreenState extends State<MapScreen> {
                       ],
 
                       // Wizard button rows
-                      Row(
-                        children: [
-                          if (_currentStep > 1) ...[
-                            Expanded(
-                              flex: 2,
-                              child: OutlinedButton(
-                                style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(vertical: 16),
-                                  side: const BorderSide(color: Colors.white24),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                                ),
-                                onPressed: _prevStep,
-                                child: const Text('BACK', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.bold, fontSize: 13)),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                          ],
-                          Expanded(
-                            flex: 3,
-                            child: AppButton(
-                              text: _currentStep == 1
-                                  ? 'Next: Set Destination'
-                                  : _currentStep == 2
-                                      ? 'Next: Confirm Route'
-                                      : 'Confirm Booking now',
-                              color: const Color(0xFF2563EB),
-                              gradientColors: const [Color(0xFF2563EB), Color(0xFF1D4ED8)],
-                              onPressed: _currentStep == 3 ? _showBookingSuccessfulDialog : _nextStep,
-                            ),
-                          ),
-                        ],
+                      AppButton(
+                        text: _currentStep == 1
+                            ? 'Confirm Pickup →'
+                            : _currentStep == 2
+                                ? 'Confirm Drop-off →'
+                                : 'Proceed to Details →',
+                        color: const Color(0xFF2563EB),
+                        gradientColors: const [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+                        onPressed: _currentStep == 3
+                            ? () {
+                                Navigator.pushNamed(
+                                  context,
+                                  '/map-booking-details',
+                                  arguments: {
+                                    'pickupAddress': _pickupAddress,
+                                    'pickupLatLng': _pickupLocation!,
+                                    'dropoffAddress': _dropoffAddress,
+                                    'dropoffLatLng': _dropoffLocation!,
+                                    'distanceKm': _distanceKm,
+                                    'durationMinutes': _durationMinutes,
+                                    'bookingScheduleType': _selectedScheduleOption,
+                                    'scheduledDateText': _selectedDateText,
+                                    'scheduledHourText': _selectedHourText,
+                                    'scheduledMinuteText': _selectedMinuteText,
+                                  },
+                                );
+                              }
+                            : _nextStep,
                       ),
                     ],
                   ),
@@ -1241,51 +1502,7 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
-  Widget _buildStatValue(String label, String value) {
-    return Column(
-      children: [
-        Text(label, style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 10)),
-        const SizedBox(height: 4),
-        Text(value, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.bold)),
-      ],
-    );
-  }
 
-  Widget _buildStepProgressItem(int stepNum, String title, bool isActive) {
-    final color = isActive ? const Color(0xFF3B82F6) : Colors.white24;
-    return Row(
-      children: [
-        Container(
-          width: 18,
-          height: 18,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: isActive ? const Color(0xFF3B82F6).withOpacity(0.15) : Colors.transparent,
-            border: Border.all(color: color, width: 1.5),
-          ),
-          child: Center(
-            child: Text(
-              '$stepNum',
-              style: TextStyle(color: isActive ? const Color(0xFF60A5FA) : Colors.white30, fontSize: 10, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          title,
-          style: TextStyle(color: isActive ? Colors.white : Colors.white30, fontSize: 11, fontWeight: FontWeight.bold),
-        ),
-      ],
-    );
-  }
 
-  Widget _buildStepLine(bool isActive) {
-    return Expanded(
-      child: Container(
-        height: 1.5,
-        margin: const EdgeInsets.symmetric(horizontal: 8),
-        color: isActive ? const Color(0xFF2563EB).withOpacity(0.5) : Colors.white10,
-      ),
-    );
-  }
+
 }

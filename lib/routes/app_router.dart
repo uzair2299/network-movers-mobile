@@ -5,13 +5,14 @@ import '../features/auth/presentation/pages/register_page.dart';
 import '../features/auth/presentation/pages/forgot_password_page.dart';
 import '../features/auth/presentation/pages/terms_page.dart';
 import '../features/home/presentation/pages/dashboard_page.dart';
-import '../features/booking/presentation/pages/residential_booking_page.dart';
 import '../features/profile/presentation/pages/profile_page.dart';
 import '../features/profile/presentation/pages/personal_info_page.dart';
 import '../features/profile/presentation/pages/saved_addresses_page.dart';
 import '../features/profile/presentation/pages/bookings_history_page.dart';
 import '../features/chat/presentation/pages/chat_page.dart';
 import '../features/home/presentation/pages/notifications_page.dart';
+import '../features/booking/presentation/pages/map_booking_details_page.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../map_screen.dart';
 
 class AppRouter {
@@ -29,8 +30,6 @@ class AppRouter {
         return MaterialPageRoute(builder: (_) => const TermsPage());
       case '/dashboard':
         return MaterialPageRoute(builder: (_) => const DashboardPage());
-      case '/residential-booking':
-        return MaterialPageRoute(builder: (_) => const ResidentialBookingPage());
       case '/profile':
         return MaterialPageRoute(builder: (_) => const ProfilePage());
       case '/personal-info':
@@ -45,6 +44,22 @@ class AppRouter {
         return MaterialPageRoute(builder: (_) => const NotificationsPage());
       case '/map':
         return MaterialPageRoute(builder: (_) => const MapScreen());
+      case '/map-booking-details':
+        final args = settings.arguments as Map<String, dynamic>;
+        return MaterialPageRoute(
+          builder: (_) => MapBookingDetailsPage(
+            pickupAddress: args['pickupAddress'] as String,
+            pickupLatLng: args['pickupLatLng'] as LatLng,
+            dropoffAddress: args['dropoffAddress'] as String,
+            dropoffLatLng: args['dropoffLatLng'] as LatLng,
+            distanceKm: args['distanceKm'] as double,
+            durationMinutes: args['durationMinutes'] as int,
+            bookingScheduleType: args['bookingScheduleType'] as String?,
+            scheduledDateText: args['scheduledDateText'] as String?,
+            scheduledHourText: args['scheduledHourText'] as String?,
+            scheduledMinuteText: args['scheduledMinuteText'] as String?,
+          ),
+        );
       default:
         return MaterialPageRoute(
           builder: (_) => Scaffold(
