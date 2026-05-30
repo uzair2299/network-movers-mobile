@@ -44,8 +44,9 @@ class _LoginPageState extends State<LoginPage> {
         _passwordController.text,
       );
 
-      // Store the auth token for further API calls
+      // Store the auth token and user details for further API calls
       await _localDataSource.saveToken(responseDto.token);
+      await _localDataSource.saveUser(responseDto);
 
       if (!mounted) return;
 

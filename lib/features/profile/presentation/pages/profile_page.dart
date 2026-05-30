@@ -1,9 +1,46 @@
 import 'package:flutter/material.dart';
-import 'package:network_mover/app/app_theme.dart';
 import 'package:network_mover/features/auth/presentation/widgets/plexus_background.dart';
+import 'package:network_mover/features/auth/data/datasource/auth_local_datasource.dart';
 
-class ProfilePage extends StatelessWidget {
+class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  final _localDataSource = AuthLocalDataSource();
+  String _fullName = '';
+  String _initials = '';
+  String _phoneNumber = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+  }
+
+  Future<void> _loadUserData() async {
+    final user = await _localDataSource.getUser();
+    if (user != null && mounted) {
+      setState(() {
+        _fullName = '${user.firstName} ${user.lastName}'.trim();
+        if (_fullName.isEmpty) {
+          _fullName = user.username;
+        }
+        
+        final firstChar = user.firstName.isNotEmpty ? user.firstName[0].toUpperCase() : '';
+        final lastChar = user.lastName.isNotEmpty ? user.lastName[0].toUpperCase() : '';
+        _initials = '$firstChar$lastChar';
+        if (_initials.isEmpty && user.username.isNotEmpty) {
+          _initials = user.username[0].toUpperCase();
+        }
+
+        _phoneNumber = user.phoneNumber;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -80,7 +117,7 @@ class ProfilePage extends StatelessWidget {
                           _buildLoyaltyCard(context),
                           
                           _buildSection([
-                            _buildMenuItem(context, Icons.person_outline_rounded, 'Personal Information', 'Uzair Karim, Name, Email, Phone', '/personal-info'),
+                            _buildMenuItem(context, Icons.person_outline_rounded, 'Personal Information', '${_fullName.isNotEmpty ? _fullName : 'Guest'}, Name, Email, Phone', '/personal-info'),
                             _buildMenuItem(context, Icons.location_on_outlined, 'Saved Addresses', 'Home DHA, Clifton Office', '/saved-addresses'),
                           ]),
 
@@ -151,9 +188,9 @@ class ProfilePage extends StatelessWidget {
                 shaderCallback: (bounds) => const LinearGradient(
                   colors: [Color(0xFF60A5FA), Color(0xFF2563EB)],
                 ).createShader(bounds),
-                child: const Text(
-                  'UK',
-                  style: TextStyle(
+                child: Text(
+                  _initials.isNotEmpty ? _initials : 'G',
+                  style: const TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w900,
                     color: Colors.white,
@@ -167,19 +204,19 @@ class ProfilePage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
                     Text(
-                      'Uzair Karim',
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white),
+                      _fullName.isNotEmpty ? _fullName : 'Guest User',
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white),
                     ),
-                    SizedBox(width: 6),
-                    Text('👋', style: TextStyle(fontSize: 18)),
+                    const SizedBox(width: 6),
+                    const Text('👋', style: TextStyle(fontSize: 18)),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '+92 300 123 4567',
+                  _phoneNumber.isNotEmpty ? _phoneNumber : 'No phone number',
                   style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 13, fontWeight: FontWeight.bold),
                 ),
               ],
@@ -332,12 +369,15 @@ class ProfilePage extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: InkWell(
-        onTap: () {
+        onTap: () async {
+          await _localDataSource.clearToken();
+          await _localDataSource.clearUser();
+          if (!context.mounted) return;
           // Logout Flow: Clear stack and go to Splash welcome screen
           Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Logged out of Uzair\'s session. Splash network loaded.'),
+            SnackBar(
+              content: Text('Logged out of ${_fullName.isNotEmpty ? _fullName : 'user'}\'s session. Splash network loaded.'),
               behavior: SnackBarBehavior.floating,
             ),
           );

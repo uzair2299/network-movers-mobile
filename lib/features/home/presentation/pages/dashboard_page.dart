@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:network_mover/app/app_theme.dart';
 import 'package:network_mover/core/widgets/app_button.dart';
 import 'package:network_mover/features/auth/presentation/widgets/plexus_background.dart';
+import 'package:network_mover/features/auth/data/datasource/auth_local_datasource.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -20,6 +20,26 @@ class _DashboardPageState extends State<DashboardPage> {
   // Active Booking State
   final bool _hasActiveBooking = true;
 
+  final _localDataSource = AuthLocalDataSource();
+  String _firstName = '';
+  String _avatarLetter = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+  }
+
+  Future<void> _loadUserData() async {
+    final user = await _localDataSource.getUser();
+    if (user != null && mounted) {
+      setState(() {
+        _firstName = user.firstName;
+        _avatarLetter = user.firstName.isNotEmpty ? user.firstName[0].toUpperCase() : '';
+      });
+    }
+  }
+
   String _getGreeting() {
     final hour = DateTime.now().hour;
     if (hour < 12) return 'Good Morning';
@@ -27,17 +47,17 @@ class _DashboardPageState extends State<DashboardPage> {
     return 'Good Evening';
   }
 
-  // Calculate real-time estimated price based on truck size and distance
+  // Calculate real-time estimated price based on truck size and distance (UAE AED Pricing)
   double _calculateEstimate() {
-    double basePrice = 45.0;
-    double perKmPrice = 2.5;
+    double basePrice = 220.0; // Medium Truck
+    double perKmPrice = 9.0;
 
     if (_selectedTruckSize == 'Small Van') {
-      basePrice = 25.0;
-      perKmPrice = 1.5;
+      basePrice = 150.0;
+      perKmPrice = 9.0;
     } else if (_selectedTruckSize == 'Large Container') {
-      basePrice = 95.0;
-      perKmPrice = 4.0;
+      basePrice = 340.0;
+      perKmPrice = 9.0;
     }
 
     return basePrice + (perKmPrice * _distanceKm);
@@ -95,8 +115,8 @@ class _DashboardPageState extends State<DashboardPage> {
 
                       const SizedBox(height: 20),
 
-                      // "Where to?" Pill Search Bar
-                      _buildWhereToSearchBar(),
+                      // Unified "Where to?" Search & Promo Card
+                      _buildWhereToSearchCard(),
 
                       const SizedBox(height: 20),
 
@@ -177,12 +197,12 @@ class _DashboardPageState extends State<DashboardPage> {
               shape: BoxShape.circle,
               border: Border.all(color: const Color(0xFF3B82F6).withOpacity(0.8), width: 1.5),
             ),
-            child: const CircleAvatar(
+            child: CircleAvatar(
               radius: 24,
-              backgroundColor: Color(0xFF1E293B),
+              backgroundColor: const Color(0xFF1E293B),
               child: Text(
-                'U',
-                style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                _avatarLetter.isNotEmpty ? _avatarLetter : 'G',
+                style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
               ),
             ),
           ),
@@ -197,7 +217,7 @@ class _DashboardPageState extends State<DashboardPage> {
               Row(
                 children: [
                   Text(
-                    '${_getGreeting()}, Uzair',
+                    '${_getGreeting()}, ${_firstName.isNotEmpty ? _firstName : 'Guest'}',
                     style: const TextStyle(
                       color: Colors.white, // Crisp high-contrast white text
                       fontSize: 16,
@@ -214,7 +234,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   const Icon(Icons.location_on_rounded, color: Color(0xFF3B82F6), size: 14),
                   const SizedBox(width: 4),
                   const Text(
-                    'Karachi, Pakistan',
+                    'Dubai, UAE',
                     style: TextStyle(
                       color: Color(0xFF93C5FD), // Sky blue subtitle
                       fontSize: 12.5,
@@ -446,34 +466,162 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Widget _buildWhereToSearchBar() {
+  Widget _buildWhereToSearchCard() {
     return GestureDetector(
       onTap: () => Navigator.pushNamed(context, '/map'),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: const Color(0xFF0E1428).withOpacity(0.9),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Colors.white.withOpacity(0.12), width: 1.2),
-          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 10)],
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              const Color(0xFF0E1428).withOpacity(0.92),
+              const Color(0xFF151F3D).withOpacity(0.92),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(
+            color: const Color(0xFF3B82F6).withOpacity(0.22),
+            width: 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.25),
+              blurRadius: 20,
+              offset: const Offset(0, 10),
+            ),
+            BoxShadow(
+              color: const Color(0xFF2563EB).withOpacity(0.05),
+              blurRadius: 30,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.local_shipping_rounded, color: Color(0xFF3B82F6), size: 24),
-            const SizedBox(width: 14),
-            const Expanded(
-              child: Text(
-                'Where are you moving to?',
-                style: TextStyle(color: Colors.white70, fontSize: 14, fontWeight: FontWeight.bold),
+            // Top Row: Where to search trigger
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF2563EB).withOpacity(0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.local_shipping_rounded,
+                    color: Color(0xFF60A5FA),
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Where are you moving to?',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Tap to select pickup & drop-off locations',
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.45),
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF2563EB),
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: [Color(0xFF3B82F6), Color(0xFF2563EB)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.arrow_forward_rounded,
+                    color: Colors.white,
+                    size: 18,
+                  ),
+                ),
+              ],
+            ),
+            
+            // Elegant Divider
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16.0),
+              child: Divider(
+                color: Colors.white.withOpacity(0.08),
+                height: 1,
+                thickness: 1,
               ),
             ),
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: const BoxDecoration(
-                color: Color(0xFF2563EB),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 16),
+
+            // Bottom Row: Starting Rate Promo Info
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF10B981).withOpacity(0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.local_offer_rounded,
+                    color: Color(0xFF34D399),
+                    size: 15,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      RichText(
+                        text: TextSpan(
+                          style: const TextStyle(fontSize: 13, color: Colors.white, fontFamily: 'Mulish'),
+                          children: [
+                            TextSpan(
+                              text: 'Transit estimates start from ',
+                              style: TextStyle(color: Colors.white.withOpacity(0.85), fontWeight: FontWeight.bold),
+                            ),
+                            const TextSpan(
+                              text: 'AED 150',
+                              style: TextStyle(
+                                color: Color(0xFF34D399),
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Request a move and schedule a free survey to finalize your quote.',
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.4),
+                          fontSize: 10.5,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -716,7 +864,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 style: TextStyle(color: Color(0xFF93C5FD), fontSize: 13, fontWeight: FontWeight.bold),
               ),
               Text(
-                '\$${_calculateEstimate().toStringAsFixed(2)}',
+                'AED ${_calculateEstimate().toInt()}',
                 style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900),
               ),
             ],
@@ -734,7 +882,7 @@ class _DashboardPageState extends State<DashboardPage> {
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('Calculated estimate for $_selectedTruckSize: \$${_calculateEstimate().toStringAsFixed(2)}'),
+                  content: Text('Calculated estimate for $_selectedTruckSize: AED ${_calculateEstimate().toInt()}'),
                   backgroundColor: const Color(0xFF2563EB),
                   behavior: SnackBarBehavior.floating,
                 ),

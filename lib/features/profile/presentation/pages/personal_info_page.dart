@@ -1,9 +1,46 @@
 import 'package:flutter/material.dart';
 import 'package:network_mover/app/app_theme.dart';
 import 'package:network_mover/core/widgets/app_button.dart';
+import 'package:network_mover/features/auth/data/datasource/auth_local_datasource.dart';
 
-class PersonalInfoPage extends StatelessWidget {
+class PersonalInfoPage extends StatefulWidget {
   const PersonalInfoPage({super.key});
+
+  @override
+  State<PersonalInfoPage> createState() => _PersonalInfoPageState();
+}
+
+class _PersonalInfoPageState extends State<PersonalInfoPage> {
+  final _localDataSource = AuthLocalDataSource();
+  final _nameController = TextEditingController(text: 'Johny Moving');
+  final _phoneController = TextEditingController(text: '+971 50 123 4567');
+  final _emailController = TextEditingController(text: 'johny@networkmovers.com');
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadUserData() async {
+    final user = await _localDataSource.getUser();
+    if (user != null && mounted) {
+      setState(() {
+        final fullName = '${user.firstName} ${user.lastName}'.trim();
+        _nameController.text = fullName.isNotEmpty ? fullName : user.username;
+        _phoneController.text = user.phoneNumber;
+        _emailController.text = user.email;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,22 +91,41 @@ class PersonalInfoPage extends StatelessWidget {
   Widget _buildInfoForm() {
     return Column(
       children: [
-        _buildTextField('Full Name', 'Johny Moving', Icons.person_outline_rounded),
+        _buildTextField('Full Name', _nameController, Icons.person_outline_rounded),
         const SizedBox(height: 20),
-        _buildTextField('Phone Number', '+971 50 123 4567', Icons.phone_android_rounded),
+        _buildTextField('Phone Number', _phoneController, Icons.phone_android_rounded),
         const SizedBox(height: 20),
-        _buildTextField('Email Address', 'johny@networkmovers.com', Icons.email_outlined),
+        _buildTextField('Email Address', _emailController, Icons.email_outlined),
         const SizedBox(height: 20),
-        _buildTextField('Preferred Language', 'English', Icons.language_rounded),
+        _buildTextFieldWithStaticVal('Preferred Language', 'English', Icons.language_rounded),
         const SizedBox(height: 20),
-        _buildTextField('Date of Birth', '12 / 05 / 1995', Icons.cake_outlined),
+        _buildTextFieldWithStaticVal('Date of Birth', '12 / 05 / 1995', Icons.cake_outlined),
         const SizedBox(height: 20),
-        _buildTextField('Company Name (Optional)', 'Network Movers LLC', Icons.business_outlined),
+        _buildTextFieldWithStaticVal('Company Name (Optional)', 'Network Movers LLC', Icons.business_outlined),
       ],
     );
   }
 
-  Widget _buildTextField(String label, String initialValue, IconData icon) {
+  Widget _buildTextField(String label, TextEditingController controller, IconData icon) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 10)],
+      ),
+      child: TextField(
+        controller: controller,
+        decoration: InputDecoration(
+          labelText: label,
+          prefixIcon: Icon(icon, color: AppTheme.primaryColor, size: 20),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
+          contentPadding: const EdgeInsets.all(20),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTextFieldWithStaticVal(String label, String initialValue, IconData icon) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
