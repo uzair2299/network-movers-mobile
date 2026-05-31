@@ -20,7 +20,7 @@ class LookupService {
     required T Function(Map<String, dynamic>) fromJson,
     String? search,
     int page = 0,
-    int size = 100, // Fetch a large enough page size to show all options
+    int size = 2000, // Fetch a large enough page size to show all options
     String sort = 'name,asc',
   }) async {
     final token = await _localDataSource.getToken();
@@ -71,7 +71,7 @@ class LookupService {
   // 1. Access Restriction Type
   Future<List<LookupResponse>> getAccessRestrictionTypes({String? search}) async {
     return _getLookupList<LookupResponse>(
-      endpointPath: 'access-restriction',
+      endpointPath: 'access-restriction-type',
       fromJson: LookupResponse.fromJson,
       search: search,
     );
@@ -80,7 +80,7 @@ class LookupService {
   // 2. Building Access Type
   Future<List<LookupResponse>> getBuildingAccessTypes({String? search}) async {
     return _getLookupList<LookupResponse>(
-      endpointPath: 'building-access',
+      endpointPath: 'building-access-type',
       fromJson: LookupResponse.fromJson,
       search: search,
     );
@@ -98,7 +98,7 @@ class LookupService {
   // 5. Parking Access Type
   Future<List<LookupResponse>> getParkingAccessTypes({String? search}) async {
     return _getLookupList<LookupResponse>(
-      endpointPath: 'parking-access',
+      endpointPath: 'parking-access-type',
       fromJson: LookupResponse.fromJson,
       search: search,
     );
@@ -120,6 +120,40 @@ class LookupService {
       fromJson: PropertyTypeResponse.fromJson,
       search: search,
     );
+  }
+
+  // 7b. Property Type by Category (returns flat JSON array)
+  Future<List<PropertyTypeResponse>> getPropertyTypesByCategory(String categoryId) async {
+    final token = await _localDataSource.getToken();
+    final uri = Uri.parse('${ApiConstants.baseUrl}/api/v1/mobile/property-type/category/$categoryId');
+
+    try {
+      print('DEBUG: GET request to $uri');
+      final response = await _client.get(
+        uri,
+        headers: {
+          'accept': 'application/json',
+          'Content-Type': 'application/json',
+          if (token != null) 'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 15));
+
+      print('DEBUG: Response code for property-type/category/$categoryId: ${response.statusCode}');
+      if (response.statusCode == 200) {
+        final List<dynamic> jsonResponse = jsonDecode(response.body);
+        return jsonResponse.map((e) => PropertyTypeResponse.fromJson(e as Map<String, dynamic>)).toList();
+      } else {
+        print('DEBUG: HTTP ${response.statusCode} error for property-type/category/$categoryId. Body: ${response.body}');
+        if (response.statusCode == 401) {
+          throw Exception('Unauthorized: token may be missing or expired for property-type/category/$categoryId');
+        }
+      }
+    } catch (e, stack) {
+      print('DEBUG: Exception in getPropertyTypesByCategory for categoryId $categoryId: $e');
+      print(stack);
+      rethrow;
+    }
+    return const [];
   }
 
   // 8. Property Size

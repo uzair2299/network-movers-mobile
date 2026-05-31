@@ -55,6 +55,7 @@ class _MapBookingDetailsPageState extends State<MapBookingDetailsPage> {
   List<LookupResponse> _parkingAccesses = [];
   List<LookupResponse> _restrictions = [];
   bool _isLoadingData = true;
+  bool _isLoadingTypes = false;
   String? _loadError;
 
   // --- WIZARD STATES ---
@@ -133,7 +134,6 @@ class _MapBookingDetailsPageState extends State<MapBookingDetailsPage> {
     try {
       final results = await Future.wait([
         _lookupService.getPropertyCategories(),
-        _lookupService.getPropertyTypes(),
         _lookupService.getPropertySizes(),
         _lookupService.getFloorTypes(),
         _lookupService.getBuildingAccessTypes(),
@@ -141,23 +141,29 @@ class _MapBookingDetailsPageState extends State<MapBookingDetailsPage> {
         _lookupService.getAccessRestrictionTypes(),
       ]);
 
-      setState(() {
-        _categories = results[0] as List<LookupResponse>;
-        _allTypes = results[1] as List<PropertyTypeResponse>;
-        _allSizes = results[2] as List<PropertySizeResponse>;
-        _floors = results[3] as List<LookupResponse>;
-        _buildingAccesses = results[4] as List<LookupResponse>;
-        _parkingAccesses = results[5] as List<LookupResponse>;
-        _restrictions = results[6] as List<LookupResponse>;
-        _isLoadingData = false;
+      _categories = results[0] as List<LookupResponse>;
+      _allSizes = results[1] as List<PropertySizeResponse>;
+      _floors = results[2] as List<LookupResponse>;
+      _buildingAccesses = results[3] as List<LookupResponse>;
+      _parkingAccesses = results[4] as List<LookupResponse>;
+      _restrictions = results[5] as List<LookupResponse>;
 
-        // Set initial defaults
-        if (_categories.isNotEmpty) {
-          _pickupCategory = _categories[0];
-          _filterPickupTypes(_pickupCategory!);
+      if (_categories.isNotEmpty) {
+        _pickupCategory = _categories[0];
+        final types = await _lookupService.getPropertyTypesByCategory(_pickupCategory!.id);
+        _pickupTypes = types;
+        if (_pickupTypes.isNotEmpty) {
+          _pickupType = _pickupTypes[0];
+          _filterPickupSizes(_pickupType!);
+        } else {
+          _pickupType = null;
+          _pickupSizes = [];
+          _pickupSize = null;
         }
+      }
 
-
+      setState(() {
+        _isLoadingData = false;
 
         if (_floors.isNotEmpty) {
           _pickupFloor = _floors[0];
@@ -187,15 +193,34 @@ class _MapBookingDetailsPageState extends State<MapBookingDetailsPage> {
 
   // --- FILTER HELPERS ---
 
-  void _filterPickupTypes(LookupResponse category) {
-    _pickupTypes = _allTypes.where((t) => t.category.id == category.id).toList();
-    if (_pickupTypes.isNotEmpty) {
-      _pickupType = _pickupTypes[0];
-      _filterPickupSizes(_pickupType!);
-    } else {
-      _pickupType = null;
-      _pickupSizes = [];
-      _pickupSize = null;
+  Future<void> _filterPickupTypes(LookupResponse category) async {
+    setState(() {
+      _pickupCategory = category;
+      _isLoadingTypes = true;
+    });
+    try {
+      final types = await _lookupService.getPropertyTypesByCategory(category.id);
+      setState(() {
+        _pickupTypes = types;
+        if (_pickupTypes.isNotEmpty) {
+          _pickupType = _pickupTypes[0];
+          _filterPickupSizes(_pickupType!);
+        } else {
+          _pickupType = null;
+          _pickupSizes = [];
+          _pickupSize = null;
+        }
+        _isLoadingTypes = false;
+      });
+    } catch (e) {
+      print('DEBUG: _filterPickupTypes failed: $e');
+      setState(() {
+        _pickupTypes = [];
+        _pickupType = null;
+        _pickupSizes = [];
+        _pickupSize = null;
+        _isLoadingTypes = false;
+      });
     }
   }
 
@@ -437,7 +462,7 @@ class _MapBookingDetailsPageState extends State<MapBookingDetailsPage> {
     final String generatedDesc = "Relocation of standard household items from ${widget.pickupAddress} to ${widget.dropoffAddress}";
 
     final isInstant = widget.bookingScheduleType == "instant";
-    final scheduleType = isInstant ? "INSTANT_BOOKING" : "DETERMINED_DATE";
+    final scheduleType = isInstant ? "instant" : "scheduled";
     
     final scheduledDateStr = isInstant
         ? DateTime.now().toUtc().toIso8601String()
@@ -445,7 +470,7 @@ class _MapBookingDetailsPageState extends State<MapBookingDetailsPage> {
 
     final timeSlotStr = isInstant 
         ? "ASAP" 
-        : _mapTimeToSlot(_selectedDate.hour);
+        : (_selectedTimeSlot ?? "10:30 AM");
 
     final payload = {
       "name": generatedName,
@@ -795,10 +820,7 @@ class _MapBookingDetailsPageState extends State<MapBookingDetailsPage> {
                               }).toList(),
                               onChanged: (val) {
                                 if (val != null) {
-                                  setState(() {
-                                    _pickupCategory = val;
-                                    _filterPickupTypes(val);
-                                  });
+                                  _filterPickupTypes(val);
                                 }
                               },
                             ),
@@ -813,24 +835,48 @@ class _MapBookingDetailsPageState extends State<MapBookingDetailsPage> {
                         children: [
                           _buildDropdownLabel('Property Type'),
                           _buildDropdownWrapper(
-                            child: DropdownButton<PropertyTypeResponse>(
-                              value: _pickupType,
-                              dropdownColor: const Color(0xFF0E1428),
-                              isExpanded: true,
-                              underline: const SizedBox(),
-                              icon: const Icon(Icons.arrow_drop_down, color: Colors.white),
-                              items: _pickupTypes.map((type) {
-                                return DropdownMenuItem(value: type, child: Text(type.name, style: const TextStyle(color: Colors.white, fontSize: 13)));
-                              }).toList(),
-                              onChanged: (val) {
-                                if (val != null) {
-                                  setState(() {
-                                    _pickupType = val;
-                                    _filterPickupSizes(val);
-                                  });
-                                }
-                              },
-                            ),
+                            child: _isLoadingTypes
+                                ? const SizedBox(
+                                    height: 48,
+                                    child: Row(
+                                      children: [
+                                        SizedBox(
+                                          width: 16,
+                                          height: 16,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Color(0xFF3B82F6),
+                                          ),
+                                        ),
+                                        SizedBox(width: 10),
+                                        Text(
+                                          'Loading...',
+                                          style: TextStyle(
+                                            color: Colors.white70,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                : DropdownButton<PropertyTypeResponse>(
+                                    value: _pickupType,
+                                    dropdownColor: const Color(0xFF0E1428),
+                                    isExpanded: true,
+                                    underline: const SizedBox(),
+                                    icon: const Icon(Icons.arrow_drop_down, color: Colors.white),
+                                    items: _pickupTypes.map((type) {
+                                      return DropdownMenuItem(value: type, child: Text(type.name, style: const TextStyle(color: Colors.white, fontSize: 13)));
+                                    }).toList(),
+                                    onChanged: (val) {
+                                      if (val != null) {
+                                        setState(() {
+                                          _pickupType = val;
+                                          _filterPickupSizes(val);
+                                        });
+                                      }
+                                    },
+                                  ),
                           ),
                         ],
                       ),
